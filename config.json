@@ -1,0 +1,6 @@
+{
+  "shard": "steam",
+  "porta": 8089,
+  "jogadores": ["MacGyveR89", "Kartagos", "uilidam"],
+  "partidasPorJogador": 20
+}

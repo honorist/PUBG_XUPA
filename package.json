@@ -1,0 +1,9 @@
+{
+  "name": "pubg-xupa",
+  "version": "2.0.0",
+  "description": "Status do trio no PUBG: partidas, armas, mapas e replay, pela API oficial do PUBG",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=20" },
+  "license": "MIT"
+}
