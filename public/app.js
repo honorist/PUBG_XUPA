@@ -7,7 +7,7 @@ const ABAS = ['geral', 'partidas', 'partida', 'armas', 'mapa', 'temporada', 'tri
 const PERIODOS = [[7, '7 dias'], [30, '30 dias'], [180, '6 meses'], [0, 'Tudo']];
 const CRITERIOS = [['k', 'Kills'], ['d', 'Derrubadas'], ['dano', 'Dano'], ['p', 'Mais pegas'], ['e', 'Mais equipadas']];
 
-let dados = null, aba = 'geral', partidaAtual = null, filtroDia = 'todos', periodo = 0;
+let dados = null, aba = 'dia', partidaAtual = null, filtroDia = 'todos', periodo = 0;
 let selJog = null, selModo = 'todos', selMapa = 'todos', criterio = 'k', feedTodo = false;
 
 const $ = s => document.querySelector(s);
@@ -174,7 +174,7 @@ function miniBarras(itens, corBarra, H = 90) {
     s += `<text x="${x + bw / 2}" y="${H - 3}" class="m-rot">${esc(it.rot)}</text>`;
     s += `<rect class="g-hit" x="${x - 2}" y="0" width="${bw + 4}" height="${base}" data-tip="${esc(it.tip)}"/>`;
   });
-  return `<svg class="grafico mini" viewBox="0 0 ${W} ${H}" width="100%" preserveAspectRatio="none" style="height:${H}px">${s}<line x1="0" x2="${W}" y1="${base}" y2="${base}" stroke="#2c3240"/></svg>`;
+  return `<svg class="grafico mini" viewBox="0 0 ${W} ${H}" width="100%" preserveAspectRatio="none" style="height:${H}px">${s}<line x1="0" x2="${W}" y1="${base}" y2="${base}" stroke="oklch(24% 0 0)"/></svg>`;
 }
 
 // ---------- Visão geral ----------
@@ -471,7 +471,7 @@ function vDia() {
     svg += '<text x="' + cx + '" y="' + (base + 22) + '" class="g-dia">' + dm(k) + '</text>';
     svg += '<text x="' + cx + '" y="' + (base + 38) + '" class="g-sub">' + dias[k].partidas + (dias[k].partidas === 1 ? ' partida' : ' partidas') + '</text>';
   });
-  svg += '<line x1="0" x2="' + W + '" y1="' + base + '" y2="' + base + '" stroke="#2c3240"/>';
+  svg += '<line x1="0" x2="' + W + '" y1="' + base + '" y2="' + base + '" stroke="oklch(24% 0 0)"/>';
   const legenda = quem.map(n => '<span><span class="ponto" style="background:' + cor(n) + '"></span> ' + esc(n) + '</span>').join('');
   const grafico = '<div class="card" style="margin-bottom:16px"><h2>Kills por dia <span class="sub">número em cima de cada barra · "–" = não jogou</span></h2>'
     + '<div class="legenda">' + legenda + '</div><div style="overflow-x:auto"><svg class="grafico" viewBox="0 0 ' + W + ' ' + H + '" width="100%" style="min-width:' + Math.min(W, 700) + 'px;max-height:360px" preserveAspectRatio="xMidYMid meet">' + svg + '</svg></div></div>';
@@ -533,7 +533,7 @@ function caixa(pontos, tam, inteiro) {
 }
 function fundoMapa(ctx, m, v, W, alfa = 1) {
   const tam = TAM_MAPA[m], img = imagemMapa(m, () => {});
-  ctx.fillStyle = '#0b0d11'; ctx.fillRect(0, 0, W, W);
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, W);
   if (img.complete && img.naturalWidth) {
     const k = img.naturalWidth / tam;
     ctx.globalAlpha = alfa;
