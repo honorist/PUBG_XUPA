@@ -122,6 +122,17 @@
   .controles input[type=range] { width: 100%; accent-color: var(--acento); }
   .mapas { grid-template-columns: repeat(auto-fit, minmax(520px, 1fr)); }
   @media (max-width: 1100px) { .replay { grid-template-columns: 1fr; } }
+  .arma-img { display: block; width: 100%; max-width: 260px; height: 64px; object-fit: contain; object-position: left center; margin: 6px 0 2px; }
+  .arma-img.grande { height: 84px; max-width: 320px; }
+  .arma-mini { width: 64px; height: 22px; object-fit: contain; flex: none; }
+  .celarma { display: inline-flex; align-items: center; gap: 8px; }
+  .hit { display: grid; grid-template-columns: 120px 1fr; gap: 16px; align-items: center; }
+  .corpo { width: 120px; height: 200px; }
+  .corpo [data-tip] { cursor: pointer; }
+  .corpo-t { fill: #fff; font-size: 11px; font-weight: 700; text-anchor: middle; pointer-events: none; paint-order: stroke; stroke: #000; stroke-width: 3px; }
+  .corpo-t.pq { font-size: 9px; }
+  .hit-l { display: grid; grid-template-columns: 62px 1fr 48px 40px; gap: 8px; align-items: center; padding: 4px 0; font-size: 13px; }
+  .hit-l b { text-align: right; font-variant-numeric: tabular-nums; } .hit-l .sub { text-align: right; }
   /* celular */
   @media (max-width: 700px) {
     body { font-size: 13px; }
@@ -157,6 +168,9 @@
     .dia-data { font-size: 18px; }
     .tarmas td:first-child { width: auto; }
     .arma-big { font-size: 22px; }
+    .hit { grid-template-columns: 96px 1fr; gap: 10px; } .corpo { width: 96px; height: 160px; }
+    .hit-l { grid-template-columns: 54px 1fr 44px 34px; gap: 6px; }
+    .arma-mini { width: 48px; }
     #dica { white-space: normal; max-width: 260px; }
   }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }

@@ -6,7 +6,9 @@ const ehBot = c => !!c && String(c.accountId || '').startsWith('ai.');
 // itens da categoria Weapon que não são armas de verdade
 const NAO_ARMA = /IntegratedRepair/;
 const ehArma = it => it?.category === 'Weapon' && !NAO_ARMA.test(it.itemId);
-const VERSAO_TELE = 2;
+const VERSAO_TELE = 3;
+// hit chart: parte do corpo de cada acerto de arma de fogo em inimigo
+const PARTE = { HeadShot: 'cabeca', TorsoShot: 'tronco', PelvisShot: 'pelvis', ArmShot: 'braco', LegShot: 'perna' };
 const PEGAS = new Set(['LogItemPickup', 'LogItemPickupFromLootBox', 'LogItemPickupFromCarepackage']);
 
 async function baixarTelemetria(url) {
@@ -24,7 +26,7 @@ function resumirTelemetria(eventos, trio) {
   const xy = c => c?.location ? [m(c.location.x), m(c.location.y)] : null;
 
   const j = {};
-  const pj = nome => j[nome] ??= { armas: {}, kh: 0, kb: 0, pegas: 0, mortoPor: null, derrubadoPor: null, pouso: null, kp: [], rota: [] };
+  const pj = nome => j[nome] ??= { armas: {}, kh: 0, kb: 0, pegas: 0, mortoPor: null, derrubadoPor: null, pouso: null, kp: [], rota: [], hits: { cabeca: 0, tronco: 0, pelvis: 0, braco: 0, perna: 0 } };
   const zona = [];
   const arma = (nome, a) => pj(nome).armas[a] ??= { k: 0, d: 0, dano: 0, hs: 0, p: 0, e: 0 };
   const feed = [];
@@ -50,8 +52,10 @@ function resumirTelemetria(eventos, trio) {
         if (nosso(e.victim)) pj(e.victim.name).derrubadoPor = { nome: e.attacker?.name || null, arma: nomeCausador(e.damageCauserName), bot: ehBot(e.attacker) };
         break;
       case 'LogPlayerTakeDamage':
-        if (nosso(e.attacker) && e.damage > 0 && e.victim && e.victim.teamId !== e.attacker.teamId)
+        if (nosso(e.attacker) && e.damage > 0 && e.victim && e.victim.teamId !== e.attacker.teamId) {
           arma(e.attacker.name, nomeCausador(e.damageCauserName)).dano += e.damage;
+          if (String(e.damageTypeCategory).startsWith('Damage_Gun') && PARTE[e.damageReason]) pj(e.attacker.name).hits[PARTE[e.damageReason]]++;
+        }
         break;
       case 'LogPlayerPosition':
         // rota a cada ~10 s (inclui o avião); elapsedTime 0 é o lobby de espera

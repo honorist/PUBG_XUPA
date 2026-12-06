@@ -39,6 +39,40 @@ function grupos(lista) {
   }
   return out;
 }
+// imagem da arma (arte oficial do PUBG); some sozinha quando não existe (soco, veículo, fogo)
+const imgArma = (nome, cls = 'arma-img') => '<img class="' + cls + '" src="/arma/' + encodeURIComponent(nome) + '.png" alt="" loading="lazy" onerror="this.remove()">';
+const celArma = nome => '<span class="celarma">' + imgArma(nome, 'arma-mini') + '<span>' + esc(nome) + '</span></span>';
+
+// hit chart: acertos de arma de fogo em inimigos, por parte do corpo
+const PARTES = [['cabeca', 'Cabeça'], ['tronco', 'Tronco'], ['pelvis', 'Pélvis'], ['braco', 'Braços'], ['perna', 'Pernas']];
+function hitChart(n, lista) {
+  const tot = { cabeca: 0, tronco: 0, pelvis: 0, braco: 0, perna: 0 };
+  let partidas = 0;
+  for (const p of lista) { const h = p.eu.tel?.hits; if (!h) continue; partidas++; for (const k in tot) tot[k] += h[k] || 0; }
+  const soma = Object.values(tot).reduce((a, b) => a + b, 0);
+  if (!soma) return '<div class="sub">Sem acertos registrados na telemetria do período' + (partidas ? '' : ' (vem no próximo Atualizar)') + '.</div>';
+  const pc = k => tot[k] / soma * 100, maxP = Math.max(...PARTES.map(([k]) => pc(k)));
+  const c = cor(n);
+  const parte = (k, forma) => {
+    const op = (.12 + .88 * pc(k) / maxP).toFixed(2);
+    const tip = '<b>' + PARTES.find(x => x[0] === k)[1] + '</b><br>' + fmt(pc(k), 1) + '% · ' + fmt(tot[k]) + ' acertos';
+    return forma.replace('/>', ' fill="' + c + '" fill-opacity="' + op + '" stroke="' + c + '" stroke-width="1.5" data-tip="' + esc(tip) + '"/>');
+  };
+  const svg = '<svg class="corpo" viewBox="0 0 120 200">'
+    + parte('cabeca', '<circle cx="60" cy="20" r="15"/>')
+    + parte('tronco', '<rect x="40" y="39" width="40" height="56" rx="8"/>')
+    + parte('pelvis', '<rect x="40" y="98" width="40" height="22" rx="6"/>')
+    + parte('braco', '<rect x="22" y="41" width="15" height="72" rx="7"/>') + parte('braco', '<rect x="83" y="41" width="15" height="72" rx="7"/>')
+    + parte('perna', '<rect x="41" y="123" width="18" height="74" rx="8"/>') + parte('perna', '<rect x="61" y="123" width="18" height="74" rx="8"/>')
+    + '<text x="60" y="24" class="corpo-t">' + fmt(pc('cabeca'), 0) + '%</text>'
+    + '<text x="60" y="71" class="corpo-t">' + fmt(pc('tronco'), 0) + '%</text>'
+    + '<text x="60" y="113" class="corpo-t">' + fmt(pc('pelvis'), 0) + '%</text>'
+    + '<text x="29.5" y="81" class="corpo-t pq">' + fmt(pc('braco'), 0) + '%</text>'
+    + '<text x="60" y="164" class="corpo-t">' + fmt(pc('perna'), 0) + '%</text></svg>';
+  const linhas = PARTES.map(([k, r]) => '<div class="hit-l"><span>' + r + '</span><div class="barra"><i data-w="' + (pc(k) / maxP * 100) + '" style="background:' + c + '"></i></div><b>' + fmt(pc(k), 1) + '%</b><span class="sub">' + fmt(tot[k]) + '</span></div>').join('');
+  return '<div class="hit">' + svg + '<div>' + linhas + '<div class="sub" style="margin-top:6px">' + fmt(soma) + ' acertos em ' + plural(partidas, 'partida', 'partidas') + '</div></div></div>';
+}
+
 function armasRecentes(n) {
   const ag = {};
   for (const p of doJogador(n)) {
@@ -203,8 +237,8 @@ function vGeral() {
     // arma favorita: na conta e no período
     const m1 = (dados.maestria[n] || [])[0];
     const r1 = armasRecentes(n).sort((a, b) => b.k - a.k || b.dano - a.dano)[0];
-    const fav = `<div class="fav"><div><span class="sub">Arma nº 1 da conta</span><b>${m1 ? esc(m1.arma) : '-'}</b><span class="sub">${m1 ? fmt(m1.kills) + ' kills · nível ' + m1.nivel : ''}</span></div>
-      <div><span class="sub">Arma nº 1 no período</span><b>${r1 ? esc(r1.arma) : '-'}</b><span class="sub">${r1 ? plural(r1.k, 'kill', 'kills') + ' · ' + fmt(r1.dano) + ' dano' : 'sem telemetria'}</span></div></div>`;
+    const fav = `<div class="fav"><div><span class="sub">Arma nº 1 da conta</span>${m1 ? imgArma(m1.arma) : ''}<b>${m1 ? esc(m1.arma) : '-'}</b><span class="sub">${m1 ? fmt(m1.kills) + ' kills · nível ' + m1.nivel : ''}</span></div>
+      <div><span class="sub">Arma nº 1 no período</span>${r1 ? imgArma(r1.arma) : ''}<b>${r1 ? esc(r1.arma) : '-'}</b><span class="sub">${r1 ? plural(r1.k, 'kill', 'kills') + ' · ' + fmt(r1.dano) + ' dano' : 'sem telemetria'}</span></div></div>`;
     // bots
     const comBots = lista.filter(p => p.bots != null), comTel = lista.filter(p => p.eu.tel);
     const kh = comTel.reduce((s, p) => s + p.eu.tel.kh, 0), kb = comTel.reduce((s, p) => s + p.eu.tel.kb, 0);
@@ -217,6 +251,7 @@ function vGeral() {
       <h3>Médias por partida <span class="sub">${plural(lista.length, 'partida', 'partidas')} no período</span></h3><div class="meds">${linhasMed}</div>
       <h3>Forma recente <span class="sub">kills nas últimas ${Math.min(20, lista.length)} · colocação embaixo · passe o mouse</span></h3>${forma}
       <h3>Arma favorita</h3>${fav}
+      <h3>Hit chart <span class="sub">onde acerta os inimigos com arma de fogo · passe o mouse</span></h3>${hitChart(n, lista)}
       <h3>Bots <span class="sub">${plural(comTel.length, 'partida', 'partidas')} com telemetria</span></h3>${bots}</div>`;
   }).join('');
   return barraPeriodo() + `<div class="grade g3">${cards}</div>`;
@@ -320,7 +355,7 @@ function vArmas() {
   const fav = `<div class="placar">${J.map(n => {
     const r = rec[n][0], c = [...(dados.maestria[n] || [])].sort((a, b) => b[chaveConta] - a[chaveConta])[0];
     return `<div class="pl" style="border-top-color:${cor(n)}"><div class="pl-nome">${ponto(n)} ${esc(n)}</div>
-      <div class="sub">No período, por ${rotCrit.toLowerCase()}</div><div class="arma-big">${r ? esc(r.arma) : '-'}</div>
+      <div class="sub">No período, por ${rotCrit.toLowerCase()}</div>${r ? imgArma(r.arma, 'arma-img grande') : ''}<div class="arma-big">${r ? esc(r.arma) : '-'}</div>
       <div class="sub">${r ? `${plural(r.k, 'kill', 'kills')} · ${plural(r.d, 'derrubada', 'derrubadas')} · ${fmt(r.dano)} dano · pegou ${r.p}x · equipou ${r.e}x` : 'sem telemetria no período'}</div>
       <div class="sub" style="margin-top:8px">Na conta: <b style="color:var(--texto)">${c ? esc(c.arma) : '-'}</b>${c ? ` · ${fmt(c.kills)} kills · nível ${c.nivel}` : ''}</div></div>`;
   }).join('')}</div>`;
@@ -330,7 +365,7 @@ function vArmas() {
   const maxU = Math.max(1, ...uniao.flatMap(a => J.map(n => val(n, a))));
   const comp = uniao.length ? `<div class="card" style="margin-bottom:16px"><h2>Armas do trio no período <span class="sub">${rotCrit.toLowerCase()} de cada um · passe o mouse</span></h2>
     <table class="tarmas"><tr><th>Arma</th>${J.map(n => `<th>${ponto(n)} ${esc(n)}</th>`).join('')}</tr>
-    ${uniao.slice(0, 12).map(a => `<tr><td><b>${esc(a)}</b></td>${J.map(n => {
+    ${uniao.slice(0, 12).map(a => `<tr><td><b>${celArma(a)}</b></td>${J.map(n => {
       const x = rec[n].find(y => y.arma === a);
       const tip = x ? `<b style="color:${cor(n)}">${esc(n)}</b> · ${esc(a)}<br>${x.k} kills · ${x.d} derrubadas · ${fmt(x.dano)} dano · ${x.hs} HS<br>pegou ${x.p}x · equipou ${x.e}x · em ${plural(x.partidas, 'partida', 'partidas')}` : '';
       return `<td${tip ? ` data-tip="${esc(tip)}"` : ''}><div class="comp" style="grid-template-columns:1fr 50px;margin:0"><div class="barra"><i data-w="${val(n, a) / maxU * 100}" style="background:${cor(n)}"></i></div><span class="num" style="text-align:right">${fmt(val(n, a))}</span></div></td>`;
@@ -339,10 +374,10 @@ function vArmas() {
     const r = rec[n].slice(0, 10);
     const conta = [...(dados.maestria[n] || [])].sort((a, b) => b[chaveConta] - a[chaveConta]).slice(0, 10);
     const tRec = r.length ? `<table><tr><th>Arma</th><th class="num">Kills</th><th class="num">Derrub.</th><th class="num">Dano</th><th class="num">HS</th><th class="num">Pegou</th><th class="num">Equipou</th></tr>
-      ${r.map(a => `<tr><td>${esc(a.arma)}</td><td class="num">${a.k}</td><td class="num">${a.d}</td><td class="num">${fmt(a.dano)}</td><td class="num">${a.hs}</td><td class="num">${a.p}</td><td class="num">${a.e}</td></tr>`).join('')}</table>`
+      ${r.map(a => `<tr><td>${celArma(a.arma)}</td><td class="num">${a.k}</td><td class="num">${a.d}</td><td class="num">${fmt(a.dano)}</td><td class="num">${a.hs}</td><td class="num">${a.p}</td><td class="num">${a.e}</td></tr>`).join('')}</table>`
       : '<div class="sub">Sem telemetria no período.</div>';
     const tConta = conta.length ? `<table><tr><th>Arma</th><th class="num">Kills</th><th class="num">Derrub.</th><th class="num">Dano</th><th class="num">HS</th><th class="num">Maior kill</th><th class="num">Nível</th></tr>
-      ${conta.map(a => `<tr><td>${esc(a.arma)}</td><td class="num">${fmt(a.kills)}</td><td class="num">${fmt(a.derrubadas)}</td><td class="num">${fmt(a.dano)}</td><td class="num">${fmt(a.hs)}</td><td class="num">${a.maiorKill} m</td><td class="num">${a.nivel}</td></tr>`).join('')}</table>`
+      ${conta.map(a => `<tr><td>${celArma(a.arma)}</td><td class="num">${fmt(a.kills)}</td><td class="num">${fmt(a.derrubadas)}</td><td class="num">${fmt(a.dano)}</td><td class="num">${fmt(a.hs)}</td><td class="num">${a.maiorKill} m</td><td class="num">${a.nivel}</td></tr>`).join('')}</table>`
       : '<div class="sub">Maestria ainda não baixada (vem no próximo Atualizar).</div>';
     return `<div class="card"><h2>${ponto(n)}${esc(n)}</h2>
       <h3>No período <span class="sub">telemetria das partidas, por ${rotCrit.toLowerCase()}</span></h3><div class="rolagem">${tRec}</div>

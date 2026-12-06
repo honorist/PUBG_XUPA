@@ -5,7 +5,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const { execSync } = require('child_process');
-const { carregarDicionarios, nomeItem } = require('./dicionarios');
+const { carregarDicionarios, nomeItem, idsDoNome } = require('./dicionarios');
 const { baixarTelemetria, resumirTelemetria, VERSAO_TELE } = require('./telemetria');
 
 const RAIZ = __dirname;
@@ -18,6 +18,8 @@ const C_TELE = path.join(CACHE, 'telemetria');
 fs.mkdirSync(C_PARTIDAS, { recursive: true });
 fs.mkdirSync(C_TELE, { recursive: true });
 const C_MAPAS = path.join(CACHE, 'mapas');
+const C_ARMAS = path.join(CACHE, 'armas');
+fs.mkdirSync(C_ARMAS, { recursive: true });
 fs.mkdirSync(C_MAPAS, { recursive: true });
 // imagens oficiais dos mapas (pubg/api-assets) e o tamanho de cada mapa em metros
 const MAPA_IMG = { Baltic_Main: 'Erangel_Main_Low_Res', Erangel_Main: 'Erangel_Main_Low_Res', Desert_Main: 'Miramar_Main_Low_Res',
@@ -255,7 +257,7 @@ function montarDados() {
         if (!TRIO.includes(x.nome)) continue;
         const t = tel?.jogadores?.[x.nome];
         j[x.nome] = { ...x, colocacao: r.rank, venceu: r.venceu, comTrio: nossos,
-          tel: t ? { armas: t.armas, kh: t.kh, kb: t.kb, pegas: t.pegas, mortoPor: t.mortoPor, pouso: t.pouso || null, kp: t.kp || [] } : null };
+          tel: t ? { armas: t.armas, kh: t.kh, kb: t.kb, pegas: t.pegas, mortoPor: t.mortoPor, pouso: t.pouso || null, kp: t.kp || [], hits: t.hits || null } : null };
       }
     }
     if (!Object.keys(j).length) continue;
@@ -295,6 +297,27 @@ const servidor = http.createServer(async (req, res) => {
       res.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'max-age=604800' });
       return res.end(fs.readFileSync(arq));
     }
+    // imagem da arma (arte do pubg/api-assets): procura uma vez e guarda, inclusive quando não existe
+    const ma = url.pathname.match(/^\/arma\/(.+)\.png$/);
+    if (ma) {
+      const nome = decodeURIComponent(ma[1]);
+      const arq = path.join(C_ARMAS, nome.replace(/[^\w.-]+/g, '_') + '.png');
+      if (!fs.existsSync(arq) && !fs.existsSync(arq + '.nao')) {
+        const base = 'https://raw.githubusercontent.com/pubg/api-assets/master/Assets/';
+        const tentativas = [];
+        for (const id of idsDoNome(nome)) for (const pasta of ['Item/Weapon/Main', 'Item/Weapon/Handgun', 'Item/Weapon/Melee', 'Item/Equipment/Throwable'])
+          tentativas.push(base + pasta + '/' + id + '_h.png', base + pasta + '/' + id + '.png');
+        let ok = false;
+        for (const u of tentativas) {
+          const r = await fetch(u).catch(() => null);
+          if (r?.ok) { fs.writeFileSync(arq, Buffer.from(await r.arrayBuffer())); ok = true; break; }
+        }
+        if (!ok) fs.writeFileSync(arq + '.nao', '');
+      }
+      if (!fs.existsSync(arq)) { res.writeHead(404); return res.end(); }
+      res.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'max-age=604800' });
+      return res.end(fs.readFileSync(arq));
+    }
     if (url.pathname === '/api/dados' && req.method === 'GET') return enviar(res, 200, montarDados());
     if (url.pathname === '/api/atualizar' && req.method === 'POST') {
       if (!lerChave()) return enviar(res, 400, { erro: 'SEM_CHAVE' });
@@ -319,6 +342,7 @@ const servidor = http.createServer(async (req, res) => {
 
 // no Railway a porta vem de PORT e precisa ouvir em todas as interfaces; no PC, só localhost
 const PORTA = Number(process.env.PORT) || CONFIG.porta;
+carregarDicionarios(CACHE).catch(() => {});
 servidor.listen(PORTA, process.env.PORT ? '0.0.0.0' : '127.0.0.1', () => {
   console.log('PUBG Status na porta ' + PORTA + (lerChave() ? '' : '  (sem PUBG_API_KEY configurada)'));
 });

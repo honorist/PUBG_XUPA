@@ -31,4 +31,12 @@ function limpar(codigo) {
 const nomeCausador = c => EXTRA[c] || dic.causer[c] || dic.item[c] || limpar(c);
 const nomeItem = i => EXTRA[i] || dic.item[i] || limpar(i);
 
-module.exports = { carregarDicionarios, nomeCausador, nomeItem };
+// caminho contrário: nome legível -> códigos de item (para achar a imagem da arma)
+function idsDoNome(nome) {
+  const ids = Object.entries(EXTRA).filter(([, n]) => n === nome).map(([id]) => id);
+  for (const [id, n] of Object.entries(dic.item)) if (n === nome) ids.push(id);
+  for (const [id, n] of Object.entries(dic.causer)) if (n === nome) ids.push(id.replace(/^Weap/, 'Item_Weapon_'));
+  return [...new Set(ids)].filter(id => id.startsWith('Item_'));
+}
+
+module.exports = { carregarDicionarios, nomeCausador, nomeItem, idsDoNome };
