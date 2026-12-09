@@ -173,6 +173,20 @@
     .arma-mini { width: 48px; }
     #dica { white-space: normal; max-width: 260px; }
   }
+  /* aba Guia */
+  .guia h3 { margin: 24px 0 10px; font-size: 13px; color: var(--fraco); text-transform: uppercase; letter-spacing: .5px; }
+  .guia h3:first-child { margin-top: 0; }
+  .salas { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+  .salas img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px; display: block; background: var(--fundo2); transition: transform .2s; }
+  .salas a:hover img { transform: scale(1.02); }
+  .datamined { width: 100%; height: 620px; border: 0; border-radius: 8px; background: var(--fundo2); display: block; }
+  .steam { display: flex; gap: 8px; align-items: flex-start; }
+  .steam code { flex: 1; display: block; padding: 10px 12px; font-size: 13px; white-space: normal; word-break: break-word; line-height: 1.7; }
+  .steam code mark { background: oklch(30% .06 85); color: var(--acento); padding: 1px 4px; border-radius: 3px; }
+  .videos { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); }
+  .videos iframe { width: 100%; aspect-ratio: 16/9; border: 0; border-radius: 8px; display: block; }
+  .guia a.link { color: var(--acento); }
+  @media (max-width: 700px) { .salas, .videos { grid-template-columns: 1fr; } .datamined { height: 420px; } .steam { flex-direction: column; } }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
   @keyframes sobe { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 </style>
@@ -192,6 +206,7 @@
   <a data-aba="mapa">Mapa</a>
   <a data-aba="temporada">Temporada</a>
   <a data-aba="trio">Comparativo do trio</a>
+  <a data-aba="guia">Guia</a>
 </nav>
 <main>
   <div id="mensagens"></div>

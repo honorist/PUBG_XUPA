@@ -286,6 +286,14 @@ const servidor = http.createServer(async (req, res) => {
       const arq = path.join(RAIZ, 'public', url.pathname === '/' ? 'index.html' : url.pathname.slice(1));
       if (fs.existsSync(arq)) return enviar(res, 200, fs.readFileSync(arq), TIPOS[path.extname(arq)]);
     }
+    const mg = url.pathname.match(/^\/guia\/([\w-]+)\.jpg$/);
+    if (req.method === 'GET' && mg) {
+      const arq = path.join(RAIZ, 'public', 'guia', mg[1] + '.jpg');
+      if (fs.existsSync(arq)) {
+        res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=604800' });
+        return res.end(fs.readFileSync(arq));
+      }
+    }
     const mm = url.pathname.match(/^\/mapa\/(\w+)\.png$/);
     if (mm && MAPA_IMG[mm[1]]) {
       const arq = path.join(C_MAPAS, MAPA_IMG[mm[1]] + '.png');

@@ -3,7 +3,7 @@ const MAPAS = { Baltic_Main: 'Erangel', Erangel_Main: 'Erangel', Desert_Main: 'M
   DihorOtok_Main: 'Vikendi', Summerland_Main: 'Karakin', Chimera_Main: 'Paramo', Heaven_Main: 'Haven',
   Tiger_Main: 'Taego', Kiki_Main: 'Deston', Neon_Main: 'Rondo', Range_Main: 'Camp Jackal', Hacienda_M_Main: 'Hacienda' };
 const CORES = ['var(--j0)', 'var(--j1)', 'var(--j2)'];
-const ABAS = ['geral', 'partidas', 'partida', 'armas', 'mapa', 'temporada', 'trio', 'dia'];
+const ABAS = ['geral', 'partidas', 'partida', 'armas', 'mapa', 'temporada', 'trio', 'dia', 'guia'];
 const PERIODOS = [[7, '7 dias'], [30, '30 dias'], [180, '6 meses'], [0, 'Tudo']];
 const CRITERIOS = [['k', 'Kills'], ['d', 'Derrubadas'], ['dano', 'Dano'], ['p', 'Mais pegas'], ['e', 'Mais equipadas']];
 
@@ -167,7 +167,7 @@ function render() {
   dados.juntos = dados.emGrupo.filter(g => g.jogadores.length === dados.jogadores.length);
   const c = $('#conteudo');
   const vistas = { geral: vGeral, partidas: vPartidas, partida: vPartida, armas: vArmas, mapa: vMapa, temporada: vTemporada,
-    trio: () => barraPeriodo() + vTrio(), dia: () => barraPeriodo() + vDia() };
+    trio: () => barraPeriodo() + vTrio(), dia: () => barraPeriodo() + vDia(), guia: vGuia };
   c.innerHTML = vistas[aba]();
   contar(c);
   c.querySelectorAll('tr[data-partida]').forEach(tr => tr.onclick = () => abrirPartida(tr.dataset.partida));
@@ -190,6 +190,11 @@ function render() {
   liga('mapaint', () => mapaInteiro = !mapaInteiro);
   if (aba === 'partida') iniciarReplay();
   if (aba === 'mapa') desenharMapas();
+  const bc = c.querySelector('#copiarSteam');
+  if (bc) bc.onclick = async () => {
+    await navigator.clipboard.writeText(c.querySelector('#steamOpcoes').textContent);
+    bc.textContent = 'Copiado'; setTimeout(() => { bc.textContent = 'Copiar'; }, 1500);
+  };
   const f = c.querySelector('#formBusca');
   if (f) f.onsubmit = ev => { ev.preventDefault(); abrirPartida(c.querySelector('#idBusca').value.trim()); };
 }
@@ -742,4 +747,42 @@ function desenharMapas() {
   const pontinho = (lista, cor) => lista.forEach(([x, y]) => { const [a, b] = P(x, y); ctx.fillStyle = cor; ctx.fillRect(a - 1.5, b - 1.5, 3, 3); });
   if (calorTipo !== 'mortes') pontinho(kills, '#3ecf8e');
   if (calorTipo !== 'kills') pontinho(mortes, '#ff5c5c');
+}
+
+
+// ---------- Guia: conteúdo que estava na página PUBG do Notion ----------
+const GUIA_SALAS = {
+  grandes: [['Erangel', ['erangel-1', 'erangel-2']], ['Vikendi', ['vikendi-1', 'vikendi-2']], ['Taego', ['taego']],
+    ['Deston', ['deston']], ['Rondo', ['rondo']], ['Miramar', ['miramar']]],
+  menores: [['Paramo', ['paramo']], ['Karakin', ['karakin']]],
+};
+const GUIA_DATAMINED = 'https://battlegrounds.party/map/?Kiki/4.78/338437x339522/vbhv/b/o0:2/LBall';
+const GUIA_AUDIO = 'https://www.steelseries.com/deeplink/gg/sonar/config/v1/import?url=aHR0cHM6Ly9jb21tdW5pdHktY29uZmlncy5zdGVlbHNlcmllc2Nkbi5jb20vdjEvMjQ0YmM5NTMtMjYxZC00ZGJkLTk3MTQtOWI1YjA3OWVhMDU4';
+const GUIA_VIDEOS = [['x9VmRCcIk5s', 191], ['uGWxI29wmWQ', 0]];
+
+function vGuia() {
+  // uma imagem por cartão; mapa com duas imagens vira "Erangel 1/2" e "Erangel 2/2"
+  const cartao = ([nome, fotos]) => fotos.map((f, i) => `<div class="card"><h2>${nome}${fotos.length > 1 ? ` <span class="sub">${i + 1}/${fotos.length}</span>` : ''}</h2>
+    <a href="/guia/${f}.jpg" target="_blank" rel="noopener"><img src="/guia/${f}.jpg" alt="Salas secretas de ${nome}" loading="lazy"></a></div>`).join('');
+  return `<div class="guia">
+    <h3>Salas secretas: mapas 8x8</h3>
+    <div class="salas">${GUIA_SALAS.grandes.map(cartao).join('')}</div>
+    <h3>Salas secretas: mapas menores 4x4</h3>
+    <div class="salas">${GUIA_SALAS.menores.map(cartao).join('')}</div>
+    <h3>Mapa datamined</h3>
+    <div class="card"><iframe class="datamined" src="${GUIA_DATAMINED}" loading="lazy" title="PUBG Datamined Map"></iframe>
+      <p class="sub"><a class="link" href="${GUIA_DATAMINED}" target="_blank" rel="noopener">Abrir o mapa datamined em tela cheia</a></p></div>
+    <div class="grade" style="margin-top:16px">
+      <div class="card"><h2>Setup de áudio</h2>
+        <p class="sub">Importa a configuração do SteelSeries Sonar (precisa do SteelSeries GG instalado).</p>
+        <a class="link" href="${GUIA_AUDIO}" target="_blank" rel="noopener">Deeplink by SteelSeries</a></div>
+      <div class="card"><h2>Configuração na abertura da Steam</h2>
+        <p class="sub">Em <mark style="background:oklch(30% .06 85);color:var(--acento);padding:1px 4px;border-radius:3px">amarelo</mark>, ajustar conforme o PC.</p>
+        <div class="steam"><code id="steamOpcoes">-KoreanRating -USEALLAVAILABLECORES -malloc=system -sm 4 -maxMem=<mark>20000</mark> -refresh <mark>144</mark> -noreflex</code>
+          <button id="copiarSteam">Copiar</button></div></div>
+    </div>
+    <h3>Vídeos</h3>
+    <div class="videos">${GUIA_VIDEOS.map(([id, t]) =>
+      `<iframe src="https://www.youtube-nocookie.com/embed/${id}${t ? '?start=' + t : ''}" title="Vídeo do YouTube" loading="lazy" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`).join('')}</div>
+  </div>`;
 }
