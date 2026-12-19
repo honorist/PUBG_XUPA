@@ -6,7 +6,7 @@ const ehBot = c => !!c && String(c.accountId || '').startsWith('ai.');
 // itens da categoria Weapon que não são armas de verdade
 const NAO_ARMA = /IntegratedRepair/;
 const ehArma = it => it?.category === 'Weapon' && !NAO_ARMA.test(it.itemId);
-const VERSAO_TELE = 5;
+const VERSAO_TELE = 6;              // 6: bot não conta em nada; o que foi em bot fica à parte, em "bot"
 // granadas arremessadas e o dano de cada tipo (bonecos de festa e sinalizadores ficam de fora)
 const GRANADAS = new Set(['Grenade', 'SmokeBomb', 'FlashBang', 'Molotov', 'C4', 'BluezoneGrenade', 'StickyGrenade', 'DecoyGrenade'].map(x => 'Item_Weapon_' + x + '_C'));
 const DANO_GRANADA = { Damage_Explosion_Grenade: 'Grenade', Damage_Molotov: 'Molotov', Damage_BlueZoneGrenade: 'BluezoneGrenade',
@@ -30,13 +30,13 @@ function resumirTelemetria(eventos, trio) {
   const xy = c => c?.location ? [m(c.location.x), m(c.location.y)] : null;
 
   const j = {};
-  const pj = nome => j[nome] ??= { armas: {}, kh: 0, kb: 0, pegas: 0, mortoPor: null, recebido: { inimigo: 0, zona: 0, outros: 0 }, quedas: [], levantou: {}, levantadoPor: {}, granadas: {}, lado: { pe: 0, um: 0, so: 0, soMortos: 0 }, pouso: null, kp: [], rota: [], hits: { cabeca: 0, tronco: 0, pelvis: 0, braco: 0, perna: 0 } };
+  const pj = nome => j[nome] ??= { armas: {}, kh: 0, kb: 0, pegas: 0, mortoPor: null, recebido: { inimigo: 0, zona: 0, outros: 0 }, quedas: [], levantou: {}, levantadoPor: {}, granadas: {}, lado: { pe: 0, um: 0, so: 0, soMortos: 0 }, bot: { dano: 0, dbnos: 0, assists: 0 }, pouso: null, kp: [], rota: [], hits: { cabeca: 0, tronco: 0, pelvis: 0, braco: 0, perna: 0 } };
   const zona = [];
   const arma = (nome, a) => pj(nome).armas[a] ??= { k: 0, d: 0, dano: 0, hs: 0, p: 0, e: 0 };
   const feed = [];
   // quem do time está fora de combate (caído ou morto) em cada momento, para saber em que situação saiu cada kill
-  const times = {}, fora = {};
-  for (const x of inicio?.characters || []) { const c = x.character || x; if (c?.name) (times[c.teamId] ??= []).push(c.name); }
+  const times = {}, fora = {}, contas = {};   // contas: accountId -> nome, só dos nossos
+  for (const x of inicio?.characters || []) { const c = x.character || x; if (c?.name) (times[c.teamId] ??= []).push(c.name); if (nosso(c)) contas[c.accountId] = c.name; }
   const situacao = k => {
     const outros = (times[k.teamId] || []).filter(n => n !== k.name), q = outros.filter(n => fora[n]);
     if (!outros.length) return;
@@ -55,6 +55,7 @@ function resumirTelemetria(eventos, trio) {
         const k = e.killer;
         feed.push({ t: seg(e), m: k?.name || null, mt: k?.teamId ?? null, mb: ehBot(k), v: e.victim?.name, vt: e.victim?.teamId, vb: ehBot(e.victim),
           a, dist: Math.round((inf.distance || 0) / 100), hs: inf.damageReason === 'HeadShot', mp: xy(k), vp: xy(e.victim) });
+        if (ehBot(e.victim)) for (const id of e.assists_AccountId || []) if (contas[id]) pj(contas[id]).bot.assists++;
         if (nosso(k)) {
           const s = arma(k.name, a); s.k++; if (inf.damageReason === 'HeadShot') s.hs++;
           if (ehBot(e.victim)) pj(k.name).kb++; else pj(k.name).kh++;
@@ -67,7 +68,7 @@ function resumirTelemetria(eventos, trio) {
       }
       case 'LogPlayerMakeGroggy':
         if (e.victim?.name) fora[e.victim.name] = 'caido';
-        if (nosso(e.attacker)) arma(e.attacker.name, nomeCausador(e.damageCauserName)).d++;
+        if (nosso(e.attacker)) { if (ehBot(e.victim)) pj(e.attacker.name).bot.dbnos++; else arma(e.attacker.name, nomeCausador(e.damageCauserName)).d++; }
         if (nosso(e.victim)) pj(e.victim.name).quedas.push({ nome: e.attacker?.name || null, arma: e.damageTypeCategory === 'Damage_BlueZone' ? 'Zona azul' : nomeCausador(e.damageCauserName), bot: ehBot(e.attacker), t: seg(e) });
         break;
       case 'LogPlayerRevive':
@@ -84,9 +85,10 @@ function resumirTelemetria(eventos, trio) {
           const de = e.attacker?.accountId && e.attacker.teamId !== e.victim.teamId ? 'inimigo' : e.damageTypeCategory === 'Damage_BlueZone' ? 'zona' : 'outros';
           pj(e.victim.name).recebido[de] += e.damage;
         }
-        if (nosso(e.attacker) && e.damage > 0 && e.victim && e.victim.teamId !== e.attacker.teamId && DANO_GRANADA[e.damageTypeCategory])
+        if (nosso(e.attacker) && e.damage > 0 && e.victim && e.victim.teamId !== e.attacker.teamId && !ehBot(e.victim) && DANO_GRANADA[e.damageTypeCategory])
           granada(e.attacker.name, 'Item_Weapon_' + DANO_GRANADA[e.damageTypeCategory] + '_C').dano += e.damage;
         if (nosso(e.attacker) && e.damage > 0 && e.victim && e.victim.teamId !== e.attacker.teamId) {
+          if (ehBot(e.victim)) { pj(e.attacker.name).bot.dano += e.damage; break; }
           arma(e.attacker.name, nomeCausador(e.damageCauserName)).dano += e.damage;
           if (String(e.damageTypeCategory).startsWith('Damage_Gun') && PARTE[e.damageReason]) pj(e.attacker.name).hits[PARTE[e.damageReason]]++;
         }
@@ -117,6 +119,7 @@ function resumirTelemetria(eventos, trio) {
   }
   for (const s of Object.values(j)) {
     for (const k in s.recebido) s.recebido[k] = Math.round(s.recebido[k]);
+    s.bot.dano = Math.round(s.bot.dano * 10) / 10;
     for (const g of Object.values(s.granadas)) g.dano = Math.round(g.dano);
   }
   for (const s of Object.values(j)) for (const a of Object.values(s.armas)) a.dano = Math.round(a.dano);

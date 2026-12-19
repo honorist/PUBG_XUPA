@@ -289,17 +289,21 @@ async function salvarRegras(req) {
 }
 
 // ---------- dados para a página ----------
-// Kill de bot não soma: kills fica só com humanos e killsBot guarda as de bot (null sem telemetria).
-// O cache continua com o total da API; a separação é feita aqui, na saída, pelo feed da telemetria.
-function separarBots(x, feed) {
-  if (!feed) return { ...x, killsBot: null };
-  const killsBot = Math.min(x.kills, feed.filter(f => f.m === x.nome && f.vb).length);
-  return { ...x, kills: x.kills - killsBot, killsBot };
+// Bot nunca conta: os números ficam só com humanos e killsBot guarda as kills de bot (null sem telemetria).
+// O cache continua com o total da API; a separação é feita aqui, na saída. Kills, headshots e distância saem do feed
+// (todas as partidas); dano, derrubadas e assistências, do resumo novo da telemetria (semBot diz se ele existe).
+function separarBots(x, tel) {
+  if (!tel?.feed) return { ...x, killsBot: null, semBot: false };
+  const minhas = tel.feed.filter(f => f.m === x.nome), bots = minhas.filter(f => f.vb), b = tel.jogadores?.[x.nome]?.bot;
+  const killsBot = Math.min(x.kills, bots.length), menos = (a, q) => Math.max(0, a - (q || 0));
+  return { ...x, kills: x.kills - killsBot, killsBot, semBot: !!b, headshots: menos(x.headshots, bots.filter(f => f.hs).length),
+    maiorKill: killsBot ? Math.max(0, ...minhas.filter(f => !f.vb).map(f => f.dist)) : x.maiorKill,
+    dano: Math.round(menos(x.dano, b?.dano) * 10) / 10, dbnos: menos(x.dbnos, b?.dbnos), assists: menos(x.assists, b?.assists) };
 }
 function armasSemBots(armas, nome, feed) {
   return Object.fromEntries(Object.entries(armas).map(([a, s]) => {
-    const kb = Math.min(s.k, (feed || []).filter(f => f.m === nome && f.vb && f.a === a).length);
-    return [a, { ...s, k: s.k - kb, kb }];
+    const bots = (feed || []).filter(f => f.m === nome && f.vb && f.a === a), kb = Math.min(s.k, bots.length);
+    return [a, { ...s, k: s.k - kb, kb, hs: Math.max(0, s.hs - bots.filter(f => f.hs).length) }];
   }));
 }
 // Uma linha por partida com os jogadores do trio que estavam nela (e a telemetria resumida deles).
@@ -316,7 +320,7 @@ function montarDados() {
       for (const x of r.jogadores) {
         if (!TRIO.includes(x.nome)) continue;
         const t = tel?.jogadores?.[x.nome];
-        j[x.nome] = { ...separarBots(x, tel?.feed), colocacao: r.rank, venceu: r.venceu, comTrio: nossos,
+        j[x.nome] = { ...separarBots(x, tel), colocacao: r.rank, venceu: r.venceu, comTrio: nossos,
           tel: t ? { armas: armasSemBots(t.armas, x.nome, tel.feed), kh: t.kh, kb: t.kb, pegas: t.pegas, mortoPor: t.mortoPor, pouso: t.pouso || null, kp: t.kp || [], hits: t.hits || null,
             recebido: t.recebido || null, quedas: t.quedas || null, levantou: t.levantou || null, levantadoPor: t.levantadoPor || null, granadas: t.granadas || null, lado: t.lado || null } : null };
       }
@@ -401,7 +405,7 @@ const servidor = http.createServer(async (req, res) => {
       let tel = null;
       try { tel = await obterTelemetria(p); } catch (_) { /* sem telemetria */ }
       const rotas = tel?.jogadores ? Object.fromEntries(Object.entries(tel.jogadores).map(([n, x]) => [n, { rota: x.rota || [], pouso: x.pouso, kp: x.kp, morte: x.mortoPor }])) : null;
-      const rosters = p.rosters.map(r => ({ ...r, jogadores: r.jogadores.map(x => separarBots(x, tel?.feed)) }));
+      const rosters = p.rosters.map(r => ({ ...r, jogadores: r.jogadores.map(x => separarBots(x, tel)) }));
       return enviar(res, 200, { ...p, rosters, feed: tel?.feed || null, rotas, zona: tel?.zona || null });
     }
     enviar(res, 404, { erro: 'rota inexistente' });

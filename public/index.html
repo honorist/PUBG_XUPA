@@ -46,8 +46,6 @@
   .barra { height: 8px; background: var(--fundo2); border-radius: 4px; overflow: hidden; }
   .barra i { display: block; height: 100%; width: 0; border-radius: 4px; transition: width .9s cubic-bezier(.2,.8,.2,1); }
   .comp { display: grid; grid-template-columns: 140px 1fr 70px; gap: 8px 12px; align-items: center; margin: 4px 0; }
-  .busca { display: flex; gap: 8px; margin-bottom: 16px; }
-  .busca input { flex: 1; background: var(--campo); border: 1px solid var(--campo); color: var(--texto); border-radius: 8px; padding: 8px 12px; font: inherit; }
   .vazio { color: var(--fraco); padding: 24px; text-align: center; }
   .sub { color: var(--fraco); font-size: 12px; }
   code { background: var(--fundo2); padding: 2px 6px; border-radius: 4px; }
@@ -86,6 +84,7 @@
   .pt-cab button { margin-left: auto; }
   .tpt td, .tpt th { padding: 6px 6px; } .tpt td.num { width: 62px; } .tpt td.kills { width: 84px; } .tpt td:first-child { width: 130px; } .tpt td:nth-child(16) { width: 180px; }
   .tso td.nome { font-weight: 600; } .tso td.so { font-size: 18px; font-weight: 800; } .tso td.top { color: var(--acento); font-weight: 700; }
+  .tmvp tr.grupo td { background: var(--linha2); font-weight: 700; }
   .tag.mvp { background: var(--acento); color: #000; font-weight: 700; }
   .mvps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; } .rec small { font-size: 13px; color: var(--fraco); }
   .quebra { white-space: normal; } .regras { margin: 0; padding-left: 20px; line-height: 1.8; }
@@ -216,13 +215,12 @@
 </header>
 <nav>
   <a data-aba="dia">Kills por dia</a>
+  <a data-aba="mvp">MVP</a>
   <a data-aba="geral">Visão geral</a>
   <a data-aba="partidas">Partidas</a>
-  <a data-aba="partida">Partida</a>
   <a data-aba="armas">Armas</a>
   <a data-aba="mapa">Mapa</a>
   <a data-aba="temporada">Temporada</a>
-  <a data-aba="trio">Comparativo do trio</a>
   <a data-aba="regras">Regras</a>
   <a data-aba="guia">Guia</a>
 </nav>
