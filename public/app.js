@@ -512,12 +512,15 @@ function cartaoMvp(mvp) {
 // Aba MVP: um dia do trio aberto item por item e partida por partida. Não segue o filtro: o MVP é sempre do trio.
 let mvpDia = null;
 function vMvp() {
-  const J = dados.jogadores, dias = mvpDias(grupos(dados.partidas)), ks = Object.keys(dias).sort().reverse();
+  const J = dados.jogadores, dias = mvpDias(grupos(dados.partidas)), ks = Object.keys(dias).sort().reverse(), hoje = diaBR(Date.now());
   if (!ks.length) return '<div class="vazio">Nenhuma partida dos três juntos. Clique em Atualizar.</div>';
-  if (mvpDia !== 'resumo' && !dias[mvpDia]) mvpDia = ks.find(k => dias[k].conta) || ks[0];
+  // hoje aparece assim que alguém joga, mesmo sem partida dos três; abre no dia mais novo do trio, contando ou não
+  const zerado = !dias[hoje] && dados.partidas.some(p => diaBR(p.data) === hoje), doTrio = k => dias[k]?.partidas || 0;
+  if (mvpDia !== 'resumo' && !dias[mvpDia] && !(zerado && mvpDia === hoje)) mvpDia = ks[0];
   const d = dias[mvpDia], dm = dmk;
-  const escolha = '<div class="linha-filtros">' + botoes([['resumo', 'Resumo geral']], mvpDia, 'mvpdia') + '<span class="sub">Dia:</span>' + botoes(ks.map(k => [k, dm(k) + (dias[k].conta ? '' : ' (sem contar)')]), mvpDia, 'mvpdia') + '</div>';
+  const escolha = '<div class="linha-filtros">' + botoes([['resumo', 'Resumo geral']], mvpDia, 'mvpdia') + '<span class="sub">Dia:</span>' + botoes((zerado ? [hoje, ...ks] : ks).map(k => [k, dm(k) + (dias[k]?.conta ? '' : ' (' + doTrio(k) + ' de ' + MIN_PARTIDAS_DIA + ')')]), mvpDia, 'mvpdia') + '</div>';
   if (mvpDia === 'resumo') return escolha + '<div class="resumo">' + vResumo(dias) + '</div>';
+  if (!d) return escolha + '<div class="vazio">Hoje ainda não tem partida dos três juntos. O dia começa a contar pontos na primeira e vale MVP a partir de ' + MIN_PARTIDAS_DIA + '.</div>';
   const jogos = d.jogos.slice().sort((x, y) => y.data.localeCompare(x.data)).map(p => ({ p, itens: Object.fromEntries(p.jogadores.map(x => [x.nome, itensDe(x)])) }));
   const maior = l => { const m = Math.max(...l); return m > 0 && l.filter(v => v === m).length === 1 ? m : null; };
   // soma do dia por item
@@ -527,7 +530,7 @@ function vMvp() {
   const notas = Object.fromEntries(d.lista.map(x => [x.nome, x.nota])), tot = n => notas[n];
   const vitorias = n => jogos.filter(g => maior(J.map(m => totalDe(g.itens[m]))) === totalDe(g.itens[n])).length;
   const cab = '<div class="mvps">' + d.lista.map(x => '<div class="pl" style="border-top-color:' + cor(x.nome) + '"><div class="pl-nome">' + ponto(x.nome) + ' ' + esc(x.nome) + (d.mvp === x.nome ? ' <span class="tag mvp">MVP do dia</span>' : '') + '</div><div class="pl-big"><b>' + pts(x.nota) + '</b><small>pontos</small></div><div class="sub">' + comBot(soma(x.nome, 'kill').q, bots(x.nome)) + ' kills · melhor nota em ' + vitorias(x.nome) + ' de ' + plural(d.partidas, 'partida', 'partidas') + '</div></div>').join('') + '</div>';
-  const aviso = !d.conta ? '<div class="aviso">Dia sem contar: só ' + plural(d.partidas, 'partida', 'partidas') + ' do trio, e o mínimo é ' + MIN_PARTIDAS_DIA + '.</div>' : !d.mvp ? '<div class="aviso">Empate na maior nota: dia sem MVP.</div>' : '';
+  const aviso = !d.conta ? '<div class="aviso">' + (mvpDia === hoje ? 'Parcial: ' + d.partidas + ' de ' + MIN_PARTIDAS_DIA + ' partidas do trio. Ainda não conta, ' + (MIN_PARTIDAS_DIA - d.partidas === 1 ? 'falta 1' : 'faltam ' + (MIN_PARTIDAS_DIA - d.partidas)) + ' para valer MVP.' : 'Dia sem contar: só ' + plural(d.partidas, 'partida', 'partidas') + ' do trio, e o mínimo é ' + MIN_PARTIDAS_DIA + '.') + '</div>' : !d.mvp ? '<div class="aviso">Empate na maior nota: dia sem MVP.</div>' : '';
   const antigo = d.semBonus ? '<div class="sub" style="margin-top:8px">Partidas antigas, que já saíram da PUBG: sem os bônus de 1 fora e sozinho ("-"), e com bots no dano, nas derrubadas e nas assistências.</div>' : '';
   const cel = (i, top) => '<td class="num' + (top ? ' top' : '') + '">' + (i.q == null ? '-' : pts(i.pts) + '<span class="parte">' + fmt(i.q) + '</span>') + '</td>';
   const resumo = '<div class="card" style="margin-bottom:16px"><h2>De onde vieram os pontos <span class="sub">' + dm(mvpDia) + ' · pontos em cima, quantidade embaixo</span></h2><div class="rolagem"><table class="tso tmvp"><tr><th>Item</th><th class="num">Vale</th>' + J.map(n => '<th class="num">' + ponto(n) + ' ' + esc(n) + '</th>').join('') + '</tr>'
