@@ -9,7 +9,7 @@ Painel do trio **MacGyveR89, Kartagos e uilidam** no PUBG, com dados da [API ofi
 - **Armas:** ranking por kills, derrubadas, dano, vezes pega e vezes equipada, no período (telemetria) e na conta (maestria de armas).
 - **Mapa:** onde o trio cai e mapa de calor de kills e mortes.
 - **Kills por dia:** placar de dias em 1º, gráfico por dia (mais novo à esquerda) e histórico de partidas, cada uma com o consolidado do grupo e uma linha por jogador. Também traz destaques de cada dia, recordes, quem morre primeiro, kills sozinho (com o resto do time caído ou morto), dano recebido, quem derrubou e levantou quem, granadas e distância a pé ou de veículo.
-- **MVP:** cada dia do trio aberto por item da nota e partida por partida.
+- **MVP** (primeira tela)**:** resumo geral do período (cartões, títulos, calendário, evolução, indicadores, mapas e recordes) e cada dia do trio aberto por item da nota e partida por partida.
 - **MVP do trio e Regras:** soma de pontos no dia, com pontuação editável na aba Regras, protegida por senha.
 - **Temporada.**
 - **Guia:** salas secretas de cada mapa, mapa datamined, setup de áudio do SteelSeries Sonar, opções de abertura da Steam e vídeos.
