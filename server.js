@@ -4,6 +4,7 @@
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 const { execSync } = require('child_process');
 const { carregarDicionarios, nomeItem, idsDoNome } = require('./dicionarios');
 const { baixarTelemetria, resumirTelemetria, VERSAO_TELE } = require('./telemetria');
@@ -247,6 +248,46 @@ function iniciarAtualizacao() {
   return true;
 }
 
+// ---------- regras do MVP: pontuação editável pela aba Regras, com senha ----------
+// A senha vem da variável SENHA_REGRAS (o código é público, ela nunca fica aqui). Sem a variável, ninguém edita.
+const ARQ_REGRAS = path.join(CACHE, 'regras.json');
+const PONTOS_PADRAO = { kill: 100, umFora: 25, sozinho: 50, dano: 50, assist: 40, revive: 40, derrubada: 30 };
+function regras() {
+  const g = lerJson(ARQ_REGRAS, {});
+  return { pontos: { ...PONTOS_PADRAO, ...g.pontos }, alteradoEm: g.alteradoEm || null, podeEditar: !!process.env.SENHA_REGRAS };
+}
+const erros = new Map();                // ip -> horários das senhas erradas
+const ERROS_MAX = 5, ERROS_JANELA = 15 * 60 * 1000;
+function lerCorpo(req) {
+  return new Promise((ok, falha) => {
+    let s = '';
+    req.on('data', c => { s += c; if (s.length > 4000) { falha(new Error('corpo grande demais')); req.destroy(); } });
+    req.on('end', () => { try { ok(JSON.parse(s)); } catch (_) { ok(null); } });
+    req.on('error', falha);
+  });
+}
+async function salvarRegras(req) {
+  if (!process.env.SENHA_REGRAS) return [403, { erro: 'Edição desligada: falta a variável SENHA_REGRAS no servidor.' }];
+  const ip = String(req.headers['x-real-ip'] || req.socket.remoteAddress), agora = Date.now();
+  const recentes = (erros.get(ip) || []).filter(t => agora - t < ERROS_JANELA);
+  if (recentes.length >= ERROS_MAX) return [429, { erro: 'Muitas senhas erradas. Tente de novo em 15 minutos.' }];
+  const b = await lerCorpo(req);
+  const h = x => crypto.createHash('sha256').update(String(x ?? '').trim()).digest();
+  if (!crypto.timingSafeEqual(h(b?.senha), h(process.env.SENHA_REGRAS))) {
+    erros.set(ip, [...recentes, agora]);
+    return [401, { erro: 'Senha errada.' }];
+  }
+  erros.delete(ip);
+  const pontos = {};
+  for (const k of Object.keys(PONTOS_PADRAO)) {
+    const n = b.pontos?.[k];
+    if (typeof n !== 'number' || !Number.isFinite(n) || n < 0 || n > 1000) return [400, { erro: 'Cada pontuação precisa ser um número de 0 a 1000.' }];
+    pontos[k] = n;
+  }
+  gravarJson(ARQ_REGRAS, { pontos, alteradoEm: agora });
+  return [200, regras()];
+}
+
 // ---------- dados para a página ----------
 // Kill de bot não soma: kills fica só com humanos e killsBot guarda as de bot (null sem telemetria).
 // O cache continua com o total da API; a separação é feita aqui, na saída, pelo feed da telemetria.
@@ -277,7 +318,7 @@ function montarDados() {
         const t = tel?.jogadores?.[x.nome];
         j[x.nome] = { ...separarBots(x, tel?.feed), colocacao: r.rank, venceu: r.venceu, comTrio: nossos,
           tel: t ? { armas: armasSemBots(t.armas, x.nome, tel.feed), kh: t.kh, kb: t.kb, pegas: t.pegas, mortoPor: t.mortoPor, pouso: t.pouso || null, kp: t.kp || [], hits: t.hits || null,
-            recebido: t.recebido || null, quedas: t.quedas || null, levantou: t.levantou || null, levantadoPor: t.levantadoPor || null, granadas: t.granadas || null } : null };
+            recebido: t.recebido || null, quedas: t.quedas || null, levantou: t.levantou || null, levantadoPor: t.levantadoPor || null, granadas: t.granadas || null, lado: t.lado || null } : null };
       }
     }
     if (!Object.keys(j).length) continue;
@@ -288,7 +329,7 @@ function montarDados() {
   return {
     temChave: !!lerChave(), jogadores: TRIO, ultimaAtualizacao: e.ultimaAtualizacao, temporada: e.temporada,
     stats: e.stats, ranked: e.ranked, lifetime: e.lifetime, maestria: e.maestria, sobrevivencia: e.sobrevivencia,
-    lentoEm: e.lentoEm, partidas, avisos: e.avisos || [],
+    lentoEm: e.lentoEm, regras: regras(), partidas, avisos: e.avisos || [],
   };
 }
 
@@ -347,6 +388,7 @@ const servidor = http.createServer(async (req, res) => {
       return res.end(fs.readFileSync(arq));
     }
     if (url.pathname === '/api/dados' && req.method === 'GET') return enviar(res, 200, montarDados());
+    if (url.pathname === '/api/regras' && req.method === 'POST') return enviar(res, ...await salvarRegras(req));
     if (url.pathname === '/api/atualizar' && req.method === 'POST') {
       if (!lerChave()) return enviar(res, 400, { erro: 'SEM_CHAVE' });
       return enviar(res, 200, { iniciado: iniciarAtualizacao() });

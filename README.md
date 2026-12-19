@@ -8,7 +8,8 @@ Painel do trio **MacGyveR89, Kartagos e uilidam** no PUBG, com dados da [API ofi
 - **Partida:** time, feed de kills e **replay no mapa** (rota, pouso, zona, kills e mortes), com play e velocidade.
 - **Armas:** ranking por kills, derrubadas, dano, vezes pega e vezes equipada, no período (telemetria) e na conta (maestria de armas).
 - **Mapa:** onde o trio cai e mapa de calor de kills e mortes.
-- **Kills por dia:** placar de dias em 1º, gráfico por dia (mais novo à esquerda) e histórico de partidas, cada uma com o consolidado do grupo e uma linha por jogador. Também traz destaques de cada dia, recordes, quem morre primeiro, dano recebido, quem derrubou e levantou quem, granadas e distância a pé ou de veículo.
+- **Kills por dia:** placar de dias em 1º, gráfico por dia (mais novo à esquerda) e histórico de partidas, cada uma com o consolidado do grupo e uma linha por jogador. Também traz destaques de cada dia, recordes, quem morre primeiro, kills sozinho (com o resto do time caído ou morto), dano recebido, quem derrubou e levantou quem, granadas e distância a pé ou de veículo.
+- **MVP do trio e Regras:** nota por partida com pontuação editável na aba Regras, protegida por senha.
 - **Temporada e Comparativo do trio.**
 - **Guia:** salas secretas de cada mapa, mapa datamined, setup de áudio do SteelSeries Sonar, opções de abertura da Steam e vídeos.
 
@@ -30,6 +31,7 @@ npm start
 
 Variáveis:
 - `PUBG_API_KEY` (obrigatória): chave gratuita do developer.pubg.com. Nunca vai para o navegador.
+- `SENHA_REGRAS` (opcional): senha para editar a pontuação do MVP. Sem ela, a edição fica desligada.
 - `PORT`: porta (padrão 8089, só localhost).
 - `CACHE_DIR`: pasta do cache (padrão `./cache`). No Railway, aponte para um volume.
 

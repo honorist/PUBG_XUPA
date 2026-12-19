@@ -85,6 +85,14 @@
   .pt-cab { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-bottom: 8px; }
   .pt-cab button { margin-left: auto; }
   .tpt td, .tpt th { padding: 6px 6px; } .tpt td.num { width: 62px; } .tpt td.kills { width: 84px; } .tpt td:first-child { width: 130px; } .tpt td:nth-child(16) { width: 180px; }
+  .tso td.nome { font-weight: 600; } .tso td.so { font-size: 18px; font-weight: 800; } .tso td.top { color: var(--acento); font-weight: 700; }
+  .tag.mvp { background: var(--acento); color: #000; font-weight: 700; }
+  .mvps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; } .rec small { font-size: 13px; color: var(--fraco); }
+  .quebra { white-space: normal; } .regras { margin: 0; padding-left: 20px; line-height: 1.8; }
+  .form-regras { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; align-items: end; }
+  .form-regras label span { display: block; color: var(--fraco); font-size: 12px; margin-bottom: 4px; }
+  .form-regras input { width: 100%; background: var(--campo); border: 1px solid var(--campo); color: var(--texto); border-radius: 8px; padding: 8px 12px; font: inherit; }
+  @media (max-width: 700px) { .mvps { grid-template-columns: 1fr; } }
   .parte { display: block; color: var(--fraco); font-size: 11px; font-weight: 500; line-height: 1.1; }
   .tpt [data-tip] { cursor: help; }
   .destaques, .recs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
@@ -215,6 +223,7 @@
   <a data-aba="mapa">Mapa</a>
   <a data-aba="temporada">Temporada</a>
   <a data-aba="trio">Comparativo do trio</a>
+  <a data-aba="regras">Regras</a>
   <a data-aba="guia">Guia</a>
 </nav>
 <main>
