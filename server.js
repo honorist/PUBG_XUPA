@@ -237,7 +237,7 @@ function iniciarAtualizacao() {
 // ---------- regras do MVP: pontuação editável pela aba Regras, com senha ----------
 // A senha vem da variável SENHA_REGRAS (o código é público, ela nunca fica aqui). Sem a variável, ninguém edita.
 const ARQ_REGRAS = path.join(CACHE, 'regras.json');
-const PONTOS_PADRAO = { kill: 100, umFora: 25, sozinho: 50, dano: 50, assist: 40, revive: 40, derrubada: 30 };
+const PONTOS_PADRAO = { kill: 100, umFora: 25, sozinho: 50, dano: 50, assist: 40, revive: 40, derrubada: 30, vitoria: 500 };
 function regras() {
   const g = lerJson(ARQ_REGRAS, {});
   return { pontos: { ...PONTOS_PADRAO, ...g.pontos }, alteradoEm: g.alteradoEm || null, podeEditar: !!process.env.SENHA_REGRAS };

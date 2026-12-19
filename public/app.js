@@ -469,11 +469,13 @@ function killsSozinho(ps, quem) {
 const ITENS_REGRA = [['kill', 'Kill em humano', 'Kill em bot não vale ponto.', 'Kills'], ['umFora', 'Bônus: kill com 1 fora', 'Soma na kill quando um dos outros está caído ou morto e o outro está em pé.', '+1 fora'],
   ['sozinho', 'Bônus: kill sozinho', 'Soma na kill quando os outros dois estão caídos ou mortos. Não acumula com o bônus de 1 fora.', '+Sozinho'],
   ['dano', 'Cada 100 de dano', 'Só cada 100 completos, por partida: 99 não conta, 199 conta um, 200 conta dois. Só dano em humanos.', 'Dano'], ['assist', 'Assistência', 'Só em kill de humano.', 'Assist.'],
-  ['revive', 'Revive', 'Cada vez que levanta um companheiro.', 'Revives'], ['derrubada', 'Derrubada', 'Só derrubada de humano.', 'Derrub.']];
+  ['revive', 'Revive', 'Cada vez que levanta um companheiro.', 'Revives'], ['derrubada', 'Derrubada', 'Só derrubada de humano.', 'Derrub.'],
+  ['vitoria', 'Vivo na vitória', 'O trio ganhou a partida e a pessoa terminou viva. Quem morreu antes do fim não ganha.', 'Vitória']];
 // cada item da nota de um jogador numa partida: quantidade e pontos (quantidade null = partida antiga, sem o dado)
 function itensDe(x) {
   const P = dados.regras.pontos, l = x.tel?.lado;
-  const q = { kill: x.kills, umFora: l ? l.um : null, sozinho: l ? l.so : null, dano: Math.floor(x.dano), assist: x.assists, revive: x.revives, derrubada: x.dbnos };
+  const q = { kill: x.kills, umFora: l ? l.um : null, sozinho: l ? l.so : null, dano: Math.floor(x.dano), assist: x.assists, revive: x.revives, derrubada: x.dbnos,
+    vitoria: x.colocacao === 1 && x.morte === 'alive' ? 1 : 0 };
   // dano: só cada 100 completos na partida valem ponto (99 = nada, 199 = um)
   return Object.fromEntries(Object.entries(q).map(([k, n]) => [k, { q: n, pts: k === 'dano' ? P.dano * Math.floor(n / 100) : P[k] * (n || 0) }]));
 }
@@ -761,7 +763,7 @@ function vRegras() {
   return '<div class="grade" style="grid-template-columns:1fr"><div class="card"><h2>Pontuação do MVP' + (R.alteradoEm ? ' <span class="sub">alterada em ' + dataBR(R.alteradoEm) + '</span>' : '') + '</h2><div class="rolagem"><table class="tso"><tr><th>Item</th><th class="num">Pontos</th><th>Como conta</th></tr>' + linhas + '</table></div></div>'
     + '<div class="card"><h2>Quanto vale cada kill</h2><table class="tso"><tr><th>Situação do trio</th><th class="num">Cada kill</th></tr>' + exemplo + '</table></div>'
     + '<div class="card"><h2>Regras</h2><ul class="regras"><li>Bot nunca conta: nem kill, nem dano, nem derrubada, nem assistência.</li><li>O MVP conta só partidas com os três juntos.</li><li>O dia precisa de ' + MIN_PARTIDAS_DIA + ' ou mais partidas do trio. Com menos, não tem MVP.</li><li>A nota é a soma dos pontos de todas as partidas do trio no dia. A maior nota é o MVP; nota igual é empate.</li>'
-    + '<li>Dano só vale a cada 100 completos na partida: 99 = 0, 100 = ' + n(P.dano) + ', 199 = ' + n(P.dano) + ', 200 = ' + n(P.dano * 2) + ' pontos. O que sobra não passa para a partida seguinte.</li><li>Vale a situação do time no instante em que o inimigo morre, não quando ele é derrubado.</li><li>O placar de "dias em 1º" é outra conta: olha só kills em humanos e segue o filtro escolhido, também com mínimo de ' + MIN_PARTIDAS_DIA + ' partidas no dia.</li></ul></div>'
+    + '<li>Dano só vale a cada 100 completos na partida: 99 = 0, 100 = ' + n(P.dano) + ', 199 = ' + n(P.dano) + ', 200 = ' + n(P.dano * 2) + ' pontos. O que sobra não passa para a partida seguinte.</li><li>Vitória: cada um que terminar vivo na partida ganha pelo trio leva ' + n(P.vitoria) + ' pontos. Quem morreu não leva, mesmo com o time ganhando.</li><li>Vale a situação do time no instante em que o inimigo morre, não quando ele é derrubado.</li><li>O placar de "dias em 1º" é outra conta: olha só kills em humanos e segue o filtro escolhido, também com mínimo de ' + MIN_PARTIDAS_DIA + ' partidas no dia.</li></ul></div>'
     + '<div class="card"><h2>Editar pontuação <span class="sub">precisa da senha</span></h2>' + edicao + '</div></div>';
 }
 async function salvarRegras(form) {
