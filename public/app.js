@@ -480,12 +480,14 @@ const ITENS_REGRA = [['kill', 'Kill em humano', 'Kill em bot não vale ponto.', 
   ['sozinho', 'Bônus: kill sozinho', 'Soma na kill quando os outros dois estão caídos ou mortos. Não acumula com o bônus de 1 fora.', '+Sozinho'],
   ['dano', 'Cada 100 de dano', 'Só cada 100 completos, por partida: 99 não conta, 199 conta um, 200 conta dois. Só dano em humanos.', 'Dano'], ['assist', 'Assistência', 'Só em kill de humano.', 'Assist.'],
   ['revive', 'Revive', 'Cada vez que levanta um companheiro.', 'Revives'], ['derrubada', 'Derrubada', 'Só derrubada de humano.', 'Derrub.'],
-  ['vitoria', 'Vivo na vitória', 'O trio ganhou a partida e a pessoa terminou viva, mesmo caída. Quem morreu não ganha.', 'Vitória']];
+  ['vitoria', 'Vivo na vitória', 'O trio ganhou a partida e a pessoa terminou viva, mesmo caída ou se morreu e voltou. Quem terminou morto não ganha.', 'Vitória']];
+// Terminou vivo? Quem morre e volta para a partida continua como morto na PUBG, mas o tempo vivo passa do instante da última morte.
+function vivoNoFim(x) { const m = x.tel?.mortoPor; return x.morte === 'alive' || (!!m && x.tempoVivo > m.t + 5); }
 // cada item da nota de um jogador numa partida: quantidade e pontos (quantidade null = partida antiga, sem o dado)
 function itensDe(x) {
   const P = dados.regras.pontos, l = x.tel?.lado;
   const q = { kill: x.kills, umFora: l ? l.um : null, sozinho: l ? l.so : null, dano: Math.floor(x.dano), assist: x.assists, revive: x.revives, derrubada: x.dbnos,
-    vitoria: x.colocacao === 1 && x.morte === 'alive' ? 1 : 0 };
+    vitoria: x.colocacao === 1 && vivoNoFim(x) ? 1 : 0 };
   // dano: só cada 100 completos na partida valem ponto (99 = nada, 199 = um)
   return Object.fromEntries(Object.entries(q).map(([k, n]) => [k, { q: n, pts: k === 'dano' ? P.dano * Math.floor(n / 100) : P[k] * (n || 0) }]));
 }
@@ -774,7 +776,7 @@ function vRegras() {
   return '<div class="grade" style="grid-template-columns:1fr"><div class="card"><h2>Pontuação do MVP' + (R.alteradoEm ? ' <span class="sub">alterada em ' + dataBR(R.alteradoEm) + '</span>' : '') + '</h2><div class="rolagem"><table class="tso"><tr><th>Item</th><th class="num">Pontos</th><th>Como conta</th></tr>' + linhas + '</table></div></div>'
     + '<div class="card"><h2>Quanto vale cada kill</h2><table class="tso"><tr><th>Situação do trio</th><th class="num">Cada kill</th></tr>' + exemplo + '</table></div>'
     + '<div class="card"><h2>Regras</h2><ul class="regras"><li>Bot nunca conta: nem kill, nem dano, nem derrubada, nem assistência.</li><li>O MVP conta só partidas com os três juntos.</li><li>O dia precisa de ' + MIN_PARTIDAS_DIA + ' ou mais partidas do trio. Com menos, não tem MVP.</li><li>A nota é a soma dos pontos de todas as partidas do trio no dia. A maior nota é o MVP; nota igual é empate.</li>'
-    + '<li>Dano só vale a cada 100 completos na partida: 99 = 0, 100 = ' + n(P.dano) + ', 199 = ' + n(P.dano) + ', 200 = ' + n(P.dano * 2) + ' pontos. O que sobra não passa para a partida seguinte.</li><li>Vitória: cada um que terminar vivo na partida ganha pelo trio leva ' + n(P.vitoria) + ' pontos, mesmo se terminar caído. Quem morreu não leva, mesmo com o time ganhando.</li><li>Vale a situação do time no instante em que o inimigo morre, não quando ele é derrubado.</li><li>O placar de "dias em 1º" é outra conta: olha só kills em humanos e segue o filtro escolhido, também com mínimo de ' + MIN_PARTIDAS_DIA + ' partidas no dia.</li></ul></div>'
+    + '<li>Dano só vale a cada 100 completos na partida: 99 = 0, 100 = ' + n(P.dano) + ', 199 = ' + n(P.dano) + ', 200 = ' + n(P.dano * 2) + ' pontos. O que sobra não passa para a partida seguinte.</li><li>Vitória: cada um que terminar vivo na partida ganha pelo trio leva ' + n(P.vitoria) + ' pontos, mesmo se terminar caído ou se morreu e voltou para a partida. Quem terminou morto não leva, mesmo com o time ganhando.</li><li>Vale a situação do time no instante em que o inimigo morre, não quando ele é derrubado.</li><li>O placar de "dias em 1º" é outra conta: olha só kills em humanos e segue o filtro escolhido, também com mínimo de ' + MIN_PARTIDAS_DIA + ' partidas no dia.</li></ul></div>'
     + '<div class="card"><h2>Editar pontuação <span class="sub">precisa da senha</span></h2>' + edicao + '</div></div>';
 }
 async function salvarRegras(form) {
@@ -977,9 +979,14 @@ const btInstalar = $('#btInstalar'), noApp = matchMedia('(display-mode: standalo
 const iPhone = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 addEventListener('beforeinstallprompt', ev => { ev.preventDefault(); convite = ev; btInstalar.hidden = false; });
 addEventListener('appinstalled', () => { btInstalar.hidden = true; });
-if (iPhone && !noApp) btInstalar.hidden = false;
+// sempre visível fora do app: nem todo navegador avisa que pode instalar
+if (!noApp) btInstalar.hidden = false;
 btInstalar.onclick = async () => {
-  if (!convite) return msg('Para instalar no iPhone ou iPad: abra no Safari, toque em <b>Compartilhar</b> e depois em <b>Adicionar à Tela de Início</b>.');
+  if (!convite) {
+    scrollTo(0, 0);
+    return msg(iPhone ? 'Para instalar no iPhone ou iPad: abra este site no Safari, toque em <b>Compartilhar</b> e depois em <b>Adicionar à Tela de Início</b>.'
+      : 'Para instalar: abra este site no Chrome, toque no menu <b>⋮</b> e depois em <b>Instalar app</b> ou <b>Adicionar à tela inicial</b>. Se você abriu o link dentro do WhatsApp, abra no Chrome primeiro. Se já instalou, procure o ícone <b>PUBG XUPA</b>.');
+  }
   convite.prompt(); await convite.userChoice; convite = null; btInstalar.hidden = true;
 };
 
