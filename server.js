@@ -30,7 +30,12 @@ const MAPA_IMG = { Baltic_Main: 'Erangel_Main_Low_Res', Erangel_Main: 'Erangel_M
 const API = 'https://api.pubg.com/shards/' + CONFIG.shard;
 const SEASONS_TTL = 24 * 3600 * 1000;
 const LENTO_TTL = 6 * 3600 * 1000;     // lifetime, maestria, sobrevivência e ranked
-const VERSAO_PARTIDA = 2;
+const VERSAO_PARTIDA = 3;
+// a telemetria some do servidor da PUBG pouco depois dos 14 dias; passado isso, não adianta tentar completar o resumo antigo
+const JANELA = 21 * 24 * 3600 * 1000;
+const naJanela = p => Date.now() - Date.parse(p.data) < JANELA;
+const precisaPartida = c => !c || (c.versao !== VERSAO_PARTIDA && naJanela(c));
+const precisaTele = (p, c) => !c || (c.versao !== VERSAO_TELE && naJanela(p));
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
@@ -101,6 +106,7 @@ function resumirPartida(j) {
       dano: Math.round(s.damageDealt * 10) / 10, headshots: s.headshotKills, revives: s.revives,
       tempoVivo: Math.round(s.timeSurvived), colocacao: s.winPlace, maiorKill: Math.round(s.longestKill),
       distancia: Math.round((s.walkDistance || 0) + (s.rideDistance || 0) + (s.swimDistance || 0)),
+      aPe: Math.round(s.walkDistance || 0), carro: Math.round(s.rideDistance || 0), nado: Math.round(s.swimDistance || 0), atropelou: s.roadKills || 0,
       heals: s.heals, boosts: s.boosts, armasPegas: s.weaponsAcquired, morte: s.deathType,
     };
   }
@@ -123,7 +129,7 @@ const arqTele = id => path.join(C_TELE, id.replace(/[^a-f0-9-]/gi, '') + '.json'
 
 async function obterPartida(id, { forcar = false } = {}) {
   const c = lerJson(arqPartida(id), null);
-  if (c && c.versao === VERSAO_PARTIDA && !forcar) return c;
+  if (!precisaPartida(c) && !forcar) return c;
   try {
     const resumo = resumirPartida(await api('/matches/' + encodeURIComponent(id)));
     gravarJson(arqPartida(id), resumo);
@@ -136,7 +142,7 @@ async function obterPartida(id, { forcar = false } = {}) {
 
 async function obterTelemetria(p) {
   const c = lerJson(arqTele(p.id), null);
-  if (c && c.versao === VERSAO_TELE) return c;
+  if (!precisaTele(p, c)) return c;
   if (c && !p.telemetria) return c;
   if (!p.telemetria) return null;
   let r;
@@ -212,14 +218,14 @@ async function executarAtualizacao() {
 
   // 4) partidas novas (e as antigas sem bots/telemetria, se ainda estiverem nos 14 dias)
   const todas = [...new Set(Object.values(e.jogadores).flatMap(j => j.partidas))];
-  const faltam = todas.filter(id => lerJson(arqPartida(id), null)?.versao !== VERSAO_PARTIDA);
+  const faltam = todas.filter(id => precisaPartida(lerJson(arqPartida(id), null)));
   etapa('Baixando partidas', faltam.length);
   const rp = await emLotes(faltam, 6, id => obterPartida(id));
   const semV2 = rp.filter(r => r.erro).length;
   if (semV2) avisos.push(semV2 + ' partida(s) já saíram dos 14 dias da API: ficam sem bots e armas.');
 
   // 5) telemetria das partidas que ainda não têm resumo
-  const semTele = todas.map(id => lerJson(arqPartida(id), null)).filter(p => p?.telemetria && lerJson(arqTele(p.id), null)?.versao !== VERSAO_TELE);
+  const semTele = todas.map(id => lerJson(arqPartida(id), null)).filter(p => p?.telemetria && precisaTele(p, lerJson(arqTele(p.id), null)));
   etapa('Baixando telemetria (armas, bots, quem matou)', semTele.length);
   const rt = await emLotes(semTele, 3, obterTelemetria);
   const falhaT = rt.filter(r => r?.erro).length;
@@ -270,7 +276,8 @@ function montarDados() {
         if (!TRIO.includes(x.nome)) continue;
         const t = tel?.jogadores?.[x.nome];
         j[x.nome] = { ...separarBots(x, tel?.feed), colocacao: r.rank, venceu: r.venceu, comTrio: nossos,
-          tel: t ? { armas: armasSemBots(t.armas, x.nome, tel.feed), kh: t.kh, kb: t.kb, pegas: t.pegas, mortoPor: t.mortoPor, pouso: t.pouso || null, kp: t.kp || [], hits: t.hits || null } : null };
+          tel: t ? { armas: armasSemBots(t.armas, x.nome, tel.feed), kh: t.kh, kb: t.kb, pegas: t.pegas, mortoPor: t.mortoPor, pouso: t.pouso || null, kp: t.kp || [], hits: t.hits || null,
+            recebido: t.recebido || null, quedas: t.quedas || null, levantou: t.levantou || null, levantadoPor: t.levantadoPor || null, granadas: t.granadas || null } : null };
       }
     }
     if (!Object.keys(j).length) continue;

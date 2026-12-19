@@ -84,7 +84,18 @@
   .pt.venceu { border-color: var(--verde); }
   .pt-cab { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-bottom: 8px; }
   .pt-cab button { margin-left: auto; }
-  .tpt td.num { width: 72px; } .tpt td.kills { width: 90px; } .tpt td:first-child { width: 140px; } .tpt td:nth-child(13) { width: 210px; }
+  .tpt td, .tpt th { padding: 6px 6px; } .tpt td.num { width: 62px; } .tpt td.kills { width: 84px; } .tpt td:first-child { width: 130px; } .tpt td:nth-child(16) { width: 180px; }
+  .parte { display: block; color: var(--fraco); font-size: 11px; font-weight: 500; line-height: 1.1; }
+  .tpt [data-tip] { cursor: help; }
+  .destaques, .recs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .destaques { margin-top: 12px; }
+  .destaques > div, .rec { background: var(--fundo2); border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 2px; }
+  .rec[data-ver] { cursor: pointer; } .rec[data-ver]:hover { background: var(--linha); }
+  .rec > b { font-size: 24px; line-height: 1.2; }
+  .dupla { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .primeiro { grid-template-columns: 130px 1fr 44px; } .primeiro > b { text-align: right; } .primeiro > .sub { grid-column: 2 / -1; margin-top: -4px; }
+  @media (max-width: 1100px) { .dupla { grid-template-columns: 1fr; gap: 0; } }
+  @media (max-width: 700px) { .destaques, .recs { grid-template-columns: 1fr 1fr; } }
   .tpt td.nome { font-weight: 600; }
   .tpt td.kills { font-size: 18px; font-weight: 800; }
   .tpt td.top { color: var(--acento); font-weight: 700; }

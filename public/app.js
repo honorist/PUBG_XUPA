@@ -307,7 +307,7 @@ function vPartidas() {
       }).join('');
   }).join('');
   return filtros + cards + `<div class="card"><div class="rolagem"><table class="hist"><tr><th>Hora</th><th>Mapa</th><th class="num">Pos.</th><th class="num">Kills</th><th class="num">Derrub.</th>
-    <th class="num">Assist.</th><th class="num">HS</th><th class="num">Maior kill</th><th class="num">Dano</th><th class="num">Dano/min</th><th class="num">Vivo</th><th class="num">Bots</th><th></th><th>Morte</th></tr>${corpo}</table></div></div>`;
+    <th class="num">Assist.</th><th class="num">HS</th><th class="num">Maior kill</th><th class="num">Dano</th><th class="num">Dano/min</th><th class="num">Tempo vivo</th><th class="num">Bots</th><th></th><th>Morte</th></tr>${corpo}</table></div></div>`;
 }
 
 // ---------- Partida ----------
@@ -332,7 +332,7 @@ function vPartida() {
   const times = nossos.map(r => {
     const max = Math.max(1, ...r.jogadores.map(x => x.dano));
     return `<div class="card"><h2>Time #${r.rank} ${r.venceu ? '<span class="tag win">Chicken dinner</span>' : ''}</h2>
-      <table><tr><th>Jogador</th><th class="num">Kills</th><th class="num">Derrub.</th><th class="num">Assist.</th><th class="num">Dano</th><th>&nbsp;</th><th class="num">HS</th><th class="num">Levantou</th><th class="num">Maior kill</th><th class="num">Distância</th><th class="num">Vivo</th></tr>
+      <table><tr><th>Jogador</th><th class="num">Kills</th><th class="num">Derrub.</th><th class="num">Assist.</th><th class="num">Dano</th><th>&nbsp;</th><th class="num">HS</th><th class="num">Levantou</th><th class="num">Maior kill</th><th class="num">Distância</th><th class="num">Tempo vivo</th></tr>
       ${r.jogadores.map(x => `<tr><td>${J.includes(x.nome) ? ponto(x.nome) + ' ' : ''}${esc(x.nome)}${x.bot ? ' <span class="tag">bot</span>' : ''}</td>
         <td class="num">${comBot(x.kills, x.killsBot)}</td><td class="num">${x.dbnos}</td><td class="num">${x.assists}</td><td class="num">${fmt(x.dano)}</td>
         <td style="width:120px"><div class="barra"><i data-w="${x.dano / max * 100}" style="background:${J.includes(x.nome) ? cor(x.nome) : 'var(--fraco)'}"></i></div></td>
@@ -445,6 +445,45 @@ function vTrio() {
 }
 
 // Kills por dia: partidas com pelo menos 2 deles no mesmo time; dia pela meia-noite de Brasília.
+// Recordes do filtro escolhido: em empate, fica quem fez primeiro.
+function recordes(ps, dias) {
+  const antigas = ps.slice().sort((a, b) => a.data.localeCompare(b.data));
+  const maior = k => antigas.reduce((r, p) => p.jogadores.reduce((q, x) => x[k] > (q?.x[k] || 0) ? { x, p } : q, r), null);
+  const bloco = (rot, r, txt) => '<div class="rec"' + (r ? ' data-ver="' + r.p.id + '"' : '') + '><span class="sub">' + rot + '</span>' + (r ? '<b>' + txt(r.x) + '</b><span>' + ponto(r.x.nome) + ' ' + esc(r.x.nome) + '</span><span class="sub">' + dataBR(r.p.data) + ' · ' + esc(mapa(r.p.mapa)) + '</span>' : '<b>-</b>') + '</div>';
+  const vit = Object.keys(dias).sort().reduce((m, k) => { const n = dias[k].lista.filter(p => p.colocacao === 1).length; return n > m.n ? { n, k } : m; }, { n: 0 });
+  return '<div class="card" style="margin-bottom:16px"><h2>Recordes <span class="sub">clique para abrir a partida</span></h2><div class="recs">'
+    + bloco('Mais kills numa partida', maior('kills'), x => comBot(x.kills, x.killsBot)) + bloco('Maior kill', maior('maiorKill'), x => fmt(x.maiorKill) + ' m')
+    + bloco('Maior dano numa partida', maior('dano'), x => fmt(x.dano))
+    + '<div class="rec"><span class="sub">Mais vitórias num dia</span><b>' + (vit.n || '-') + '</b>' + (vit.n ? '<span class="sub">' + vit.k.slice(8, 10) + '/' + vit.k.slice(5, 7) + '</span>' : '') + '</div></div></div>';
+}
+// Quem morre primeiro: menor tempo vivo do grupo na partida; morrer no mesmo segundo não conta para ninguém.
+function morrePrimeiro(ps, quem) {
+  const m = Object.fromEntries(quem.map(n => [n, { n: 0, partidas: 0, depois: 0 }]));
+  let juntos = 0, ninguem = 0;
+  for (const p of ps) {
+    const js = p.jogadores.slice().sort((a, b) => a.tempoVivo - b.tempoVivo);
+    js.forEach(x => m[x.nome].partidas++);
+    const mortos = js.filter(x => x.morte !== 'alive');
+    if (!mortos.length) { ninguem++; continue; }
+    const [a, b] = [mortos[0], mortos[1]];
+    if (b && b.tempoVivo === a.tempoVivo) { juntos++; continue; }
+    const outros = js.filter(x => x !== a);
+    m[a.nome].n++; m[a.nome].depois += outros.reduce((s, x) => s + x.tempoVivo - a.tempoVivo, 0) / outros.length;
+  }
+  const taxa = n => pct(m[n].n, m[n].partidas), max = Math.max(1, ...quem.map(taxa));
+  return '<div class="card" style="margin-bottom:16px"><h2>Quem morre primeiro <span class="sub">% das partidas de cada um no grupo</span></h2>'
+    + quem.map(n => '<div class="comp primeiro"><span>' + ponto(n) + ' ' + esc(n) + '</span><div class="barra"><i data-w="' + taxa(n) / max * 100 + '" style="background:' + cor(n) + '"></i></div><b>' + fmt(taxa(n)) + '%</b>'
+      + '<span class="sub">' + m[n].n + ' de ' + plural(m[n].partidas, 'partida', 'partidas') + (m[n].n ? ' · os outros viveram mais ' + tempo(m[n].depois / m[n].n) + ' em média' : '') + '</span></div>').join('')
+    + '<div class="sub" style="margin-top:8px">Fora da conta: ' + plural(juntos, 'partida em que os primeiros morreram juntos', 'partidas em que os primeiros morreram juntos') + (ninguem ? ' e ' + ninguem + ' em que ninguém morreu' : '') + '.</div></div>';
+}
+// Destaques do dia: em empate aparecem todos os empatados.
+function destaquesDia(d, lista) {
+  const melhor = (k, txt) => { const max = Math.max(...lista.map(x => x[k])); return max > 0 ? lista.filter(x => x[k] === max).map(x => ponto(x.nome) + ' ' + esc(x.nome)).join(', ') + ' <b>' + txt(max) + '</b>' : '-'; };
+  const pos = Math.min(...d.lista.map(p => p.colocacao)), vezes = d.lista.filter(p => p.colocacao === pos).length;
+  const item = (rot, v) => '<div><span class="sub">' + rot + '</span><span>' + v + '</span></div>';
+  return '<div class="destaques">' + item('Maior kill', melhor('maiorKill', v => fmt(v) + ' m')) + item('Mais dano no dia', melhor('dano', v => fmt(v)))
+    + item('Melhor colocação', '<b>#' + pos + '</b>' + (vezes > 1 ? ' <span class="sub">' + vezes + ' vezes</span>' : '')) + item('Quem mais levantou', melhor('revives', v => v + 'x')) + '</div>';
+}
 // Cada um soma só as partidas do grupo em que estava. Dia com menos de MIN_PARTIDAS_DIA não conta vitória.
 // Um cartão por partida: linha do grupo (consolidado) e uma linha por jogador.
 function cartaoPartida(p, quem) {
@@ -467,25 +506,39 @@ function cartaoPartida(p, quem) {
     if (!m) return x.morte === 'alive' ? '<span class="vivo">sobreviveu</span>' : '-';
     return (m.nome ? esc(m.nome) + (m.bot ? ' <span class="tag">bot</span>' : '') + ' · ' : '') + esc(m.arma) + (m.nome ? ' · ' + m.dist + ' m' : '') + ' · ' + tempo(m.t);
   };
+  // dados que só existem nas partidas com o resumo novo da telemetria: sem eles, "-"
+  const nomes = o => Object.entries(o || {}).map(([n, q]) => esc(n) + (q > 1 ? ' ' + q + 'x' : '')).join(', ');
+  const receb = x => x.tel?.recebido ? x.tel.recebido.inimigo : null;
+  const caiu = x => x.tel?.quedas ? x.tel.quedas.length : null;
+  const granas = x => x.tel?.granadas ? Object.values(x.tel.granadas).reduce((s, g) => s + g.n, 0) : null;
+  const somaTel = get => { const l = js.map(get).filter(y => y != null); return '<td class="num">' + (l.length ? fmt(l.reduce((a, b) => a + b, 0)) : '-') + '</td>'; };
+  const parte = (x, k) => { const tot = somaDe(js, k); return js.length > 1 && tot ? '<span class="parte">' + fmt(x[k] / tot * 100) + '%</span>' : ''; };
+  const tipReceb = x => { const r = x.tel?.recebido; return r ? '<b>' + esc(x.nome) + '</b><br>De inimigos: <b>' + fmt(r.inimigo) + '</b><br>Zona azul: ' + fmt(r.zona) + '<br>Queda, fogo amigo e próprio: ' + fmt(r.outros) + '<br>Causou ' + fmt(x.dano) + (r.inimigo ? ' · ' + fmt(x.dano / r.inimigo, 2) + ' para cada 1 recebido' : '') : ''; };
+  const tipQuedas = x => caiu(x) ? '<b>Quem derrubou ' + esc(x.nome) + '</b><br>' + x.tel.quedas.map(q => tempo(q.t) + ' · ' + (q.nome ? esc(q.nome) + (q.bot ? ' (bot)' : '') + ' · ' : '') + esc(q.arma)).join('<br>')
+    + (nomes(x.tel.levantadoPor) ? '<br>Levantado por: <b>' + nomes(x.tel.levantadoPor) + '</b>' : '') : '';
+  const tipLevantou = x => nomes(x.tel?.levantou) ? '<b>' + esc(x.nome) + '</b> levantou: ' + nomes(x.tel.levantou) : '';
+  const tipGranas = x => Object.keys(x.tel?.granadas || {}).length ? '<b>Granadas de ' + esc(x.nome) + '</b><br>' + Object.entries(x.tel.granadas).map(([g, s]) => esc(g) + ': ' + s.n + (s.dano ? ' · ' + fmt(s.dano) + ' dano' : '')).join('<br>') : '';
+  const tipDist = x => x.aPe != null ? '<b>' + esc(x.nome) + '</b><br>A pé: ' + fmt(x.aPe / 1000, 1) + ' km<br>De veículo: ' + fmt(x.carro / 1000, 1) + ' km<br>Nadando: ' + fmt(x.nado) + ' m<br>Atropelamentos: ' + x.atropelou : '';
   const soma = k => '<td class="num">' + fmt(somaDe(js, k)) + '</td>';
   const comHits = js.filter(x => hitsDe(x) != null);
   const grupo = '<tr class="grupo"><td>Grupo</td><td class="num kills">' + comBot(somaDe(js, 'kills'), somaDe(js, 'killsBot')) + '</td>'
-    + soma('dbnos') + soma('assists') + soma('dano') + soma('headshots') + '<td class="num">' + fmt(Math.max(...js.map(x => x.maiorKill))) + ' m</td>'
-    + soma('revives') + soma('heals') + soma('boosts') + '<td></td><td></td><td></td><td class="num"' + (comHits.length ? ' data-tip="' + esc('<b>Acertos do grupo</b><br>' + tipHits(comHits)) + '">' + fmt(comHits.reduce((s, x) => s + hitsDe(x), 0)) : '>-') + '</td><td></td></tr>';
+    + soma('dbnos') + soma('assists') + soma('dano') + somaTel(receb) + soma('headshots') + '<td class="num">' + fmt(Math.max(...js.map(x => x.maiorKill))) + ' m</td>'
+    + somaTel(caiu) + soma('revives') + soma('heals') + soma('boosts') + somaTel(granas) + '<td></td><td></td><td></td><td class="num"' + (comHits.length ? ' data-tip="' + esc('<b>Acertos do grupo</b><br>' + tipHits(comHits)) + '">' + fmt(comHits.reduce((s, x) => s + hitsDe(x), 0)) : '>-') + '</td><td></td></tr>';
   const linhas = quem.map(n => {
     const x = js.find(y => y.nome === n);
-    if (!x) return '<tr class="fora"><td>' + ponto(n) + ' ' + esc(n) + '</td><td colspan="14" class="sub">não jogou</td></tr>';
-    const c = (k, txt) => td(x, js, y => y[k], txt);
-    return '<tr><td class="nome">' + ponto(n) + ' ' + esc(n) + '</td>' + td(x, js, y => y.kills, comBot(x.kills, x.killsBot)).replace('class="num', 'class="num kills')
-      + c('dbnos') + c('assists') + c('dano') + c('headshots') + c('maiorKill', fmt(x.maiorKill) + ' m') + c('revives') + c('heals') + c('boosts')
-      + c('distancia', fmt(x.distancia / 1000, 1) + ' km') + c('tempoVivo', tempo(x.tempoVivo)) + arma(x)
+    if (!x) return '<tr class="fora"><td>' + ponto(n) + ' ' + esc(n) + '</td><td colspan="17" class="sub">não jogou</td></tr>';
+    const c = (k, txt, tip) => td(x, js, y => y[k], txt, tip);
+    const semTop = (get, tip) => '<td class="num"' + (tip ? ' data-tip="' + esc(tip) + '"' : '') + '>' + v(get(x)) + '</td>';   // levar dano e cair não é destaque
+    return '<tr><td class="nome">' + ponto(n) + ' ' + esc(n) + '</td>' + td(x, js, y => y.kills, comBot(x.kills, x.killsBot) + parte(x, 'kills')).replace('class="num', 'class="num kills')
+      + c('dbnos') + c('assists') + c('dano', fmt(x.dano) + parte(x, 'dano')) + semTop(receb, tipReceb(x)) + c('headshots') + c('maiorKill', fmt(x.maiorKill) + ' m') + semTop(caiu, tipQuedas(x)) + c('revives', undefined, tipLevantou(x)) + c('heals') + c('boosts') + td(x, js, granas, undefined, tipGranas(x))
+      + c('distancia', fmt(x.distancia / 1000, 1) + ' km', tipDist(x)) + c('tempoVivo', tempo(x.tempoVivo)) + arma(x)
       + td(x, js, hitsDe, undefined, hitsDe(x) != null ? '<b>Acertos de ' + esc(n) + '</b><br>' + tipHits([x]) : '') + '<td class="sub">' + morte(x) + '</td></tr>';
   }).join('');
   return '<div class="pt' + (p.colocacao === 1 ? ' venceu' : '') + '"><div class="pt-cab"><b>' + horaBR(p.data) + '</b><b>' + esc(mapa(p.mapa)) + '</b><span class="sub">' + modo(p.modo) + '</span>'
     + '<span>' + (p.colocacao === 1 ? '<span class="tag win">Vitória #1</span>' : '<b>#' + p.colocacao + '</b>') + '<span class="sub"> de ' + p.totalTimes + ' times</span></span>'
     + '<span class="sub">' + tempo(p.duracao) + ' de partida' + (p.lobby != null ? ' · ' + p.lobby + ' jogadores' : '') + (p.bots != null ? ' · ' + plural(p.bots, 'bot', 'bots') : '') + '</span>'
     + '<button class="filtro" data-ver="' + p.id + '">Ver partida</button></div>'
-    + '<div class="rolagem"><table class="tpt"><tr><th>Jogador</th><th class="num">Kills</th><th class="num">Derrub.</th><th class="num">Assist.</th><th class="num">Dano</th><th class="num">HS</th><th class="num">Maior kill</th><th class="num">Levantou</th><th class="num">Curas</th><th class="num">Boosts</th><th class="num">Distância</th><th class="num">Vivo</th><th>Arma com mais dano</th><th class="num">Acertos</th><th>Morte</th></tr>'
+    + '<div class="rolagem"><table class="tpt"><tr><th>Jogador</th><th class="num">Kills</th><th class="num">Derrub.</th><th class="num">Assist.</th><th class="num">Dano</th><th class="num">Dano receb.</th><th class="num">HS</th><th class="num">Maior kill</th><th class="num">Caiu</th><th class="num">Levantou</th><th class="num">Curas</th><th class="num">Boosts</th><th class="num">Granadas</th><th class="num">Distância</th><th class="num">Tempo vivo</th><th>Arma com mais dano</th><th class="num">Acertos</th><th>Morte</th></tr>'
     + grupo + linhas + '</table></div></div>';
 }
 function vDia() {
@@ -507,7 +560,7 @@ function vDia() {
   ps.forEach(p => {
     const d = dias[diaBR(p.data)] ??= { partidas: 0, trio: 0, j: {}, lista: [] };
     d.partidas++; d.lista.push(p); if (p.jogadores.length === 3) d.trio++;
-    p.jogadores.forEach(x => { const s = d.j[x.nome] ??= { kills: 0, killsBot: 0, assists: 0, dano: 0, revives: 0, partidas: 0 }; s.kills += x.kills; s.killsBot += x.killsBot || 0; s.assists += x.assists; s.dano += x.dano; s.revives += x.revives; s.partidas++; });
+    p.jogadores.forEach(x => { const s = d.j[x.nome] ??= { kills: 0, killsBot: 0, assists: 0, dano: 0, revives: 0, maiorKill: 0, partidas: 0 }; s.maiorKill = Math.max(s.maiorKill, x.maiorKill); s.kills += x.kills; s.killsBot += x.killsBot || 0; s.assists += x.assists; s.dano += x.dano; s.revives += x.revives; s.partidas++; });
   });
   const chaves = Object.keys(dias).sort().reverse();  // mais novo primeiro: no gráfico, à esquerda
   const ordem = n => quem.indexOf(n);
@@ -575,14 +628,14 @@ function vDia() {
       : r.max === 0 ? '<span class="tag">ninguém matou</span>' : r.empate ? '<span class="tag">empate</span>'
       : '<span class="tag trio">1º ' + esc(r.lista[0].nome) + '</span>';
     return '<details class="card dia"' + (i ? '' : ' open') + '><summary><b class="dia-data">' + dm(k) + '</b><span class="sub">' + semana(k) + ' · ' + plural(d.partidas, 'partida', 'partidas') + '</span>' + marca
-      + '<span class="dia-kills">' + r.lista.map(x => '<span>' + ponto(x.nome) + ' ' + esc(x.nome) + ' <b>' + comBot(x.kills, x.killsBot) + '</b></span>').join('') + '</span></summary>'
+      + '<span class="dia-kills">' + r.lista.map(x => '<span>' + ponto(x.nome) + ' ' + esc(x.nome) + ' <b>' + comBot(x.kills, x.killsBot) + '</b></span>').join('') + '</span></summary>' + destaquesDia(d, r.lista)
       + d.lista.slice().sort((a, b) => b.data.localeCompare(a.data)).map(p => cartaoPartida(p, quem)).join('') + '</details>';
   }).join('');
   const notas = [semVencedor && plural(semVencedor, 'dia', 'dias') + ' sem um único 1º (empate ou ninguém matou)', semContar && plural(semContar, 'dia', 'dias') + ' sem contar (menos de ' + MIN_PARTIDAS_DIA + ' partidas)'].filter(Boolean).join(' · ');
 
   return botoes + '<div class="placar" style="grid-template-columns:repeat(' + quem.length + ',1fr)">' + cards + '</div>' + (notas ? '<div class="sub" style="margin:-8px 0 16px">' + notas + '.</div>' : '')
-    + grafico + '<h2 class="tit-hist">Histórico de partidas</h2>' + historico
-    + '<div class="sub" style="margin-top:12px">Filtro: ' + esc(op.rot) + '. Duplas contam só as partidas em que estavam exatamente aqueles dois. Dia vira à meia-noite de Brasília. Kills não contam bots; dano, derrubadas, assistências, headshots e maior kill incluem.</div>';
+    + grafico + '<div class="dupla">' + recordes(ps, dias) + morrePrimeiro(ps, quem) + '</div><h2 class="tit-hist">Histórico de partidas</h2>' + historico
+    + '<div class="sub" style="margin-top:12px">Filtro: ' + esc(op.rot) + '. Duplas contam só as partidas em que estavam exatamente aqueles dois. Dia vira à meia-noite de Brasília. Kills não contam bots; dano, derrubadas, assistências, headshots e maior kill incluem. % embaixo de kills e dano = parte de cada um no grupo. Dano recebido = só de inimigos; detalhes ao passar o mouse. Dano recebido, quedas, granadas e distância a pé ou de veículo aparecem como "-" ou sem detalhe nas partidas antigas, que já saíram da API.</div>';
 }
 
 
