@@ -626,6 +626,23 @@ function linhasResumo(ks, dias) {
   return '<div class="legenda">' + J.map(n => '<span>' + ponto(n) + ' ' + esc(n) + '</span>').join('') + '</div><div class="rolagem"><svg class="grafico" viewBox="0 0 ' + W + ' ' + H + '" width="100%" style="min-width:' + Math.max(760, ks.length * 60) + 'px">' + s + '</svg></div>';
 }
 
+// radar: um eixo por item da regra, cada eixo na escala de quem mais pontuou nele
+function radarEstilo(P) {
+  const W = 480, H = 370, cx = W / 2, cy = H / 2, R = 135, N = ITENS_REGRA.length;
+  const pos = (i, r) => { const g = -Math.PI / 2 + i * 2 * Math.PI / N; return [cx + r * Math.cos(g), cy + r * Math.sin(g)]; };
+  const xy = (i, r) => pos(i, r).map(v => v.toFixed(1)).join(','), eixos = ITENS_REGRA.map((_, i) => i);
+  const maior = ITENS_REGRA.map(([k]) => Math.max(0, ...P.map(j => j.itens[k] || 0)));
+  const raio = (j, i) => maior[i] ? (j.itens[ITENS_REGRA[i][0]] || 0) / maior[i] * R : 0;
+  let s = [.25, .5, .75, 1].map(q => '<polygon points="' + eixos.map(i => xy(i, R * q)).join(' ') + '" fill="none" class="rad-teia"/>').join('');
+  s += eixos.map(i => { const [x, y] = pos(i, R), [tx, ty] = pos(i, R + 16), c = Math.cos(-Math.PI / 2 + i * 2 * Math.PI / N);
+    return '<line x1="' + cx + '" y1="' + cy + '" x2="' + x + '" y2="' + y + '" class="rad-teia"/><text x="' + tx + '" y="' + (ty + 4) + '" class="rad-rot" text-anchor="' + (Math.abs(c) < .1 ? 'middle' : c > 0 ? 'start' : 'end') + '">' + ITENS_REGRA[i][3] + '</text>'; }).join('');
+  s += P.map(j => '<polygon points="' + eixos.map(i => xy(i, raio(j, i))).join(' ') + '" fill="' + cor(j.n) + '" fill-opacity=".14" stroke="' + cor(j.n) + '" stroke-width="2" stroke-linejoin="round"/>').join('');
+  s += P.map(j => eixos.map(i => { const [x, y] = pos(i, raio(j, i)); return '<circle cx="' + x + '" cy="' + y + '" r="4" fill="' + cor(j.n) + '" stroke="var(--painel)" stroke-width="2"/>'; }).join('')).join('');
+  s += eixos.map(i => { const [k, nome] = ITENS_REGRA[i], tip = '<b>' + esc(nome) + '</b><br>' + P.map(j => ponto(j.n) + ' ' + esc(j.n) + ' <b>' + fmt(j.itens[k] || 0) + '</b> pts <span class="sub">' + fmt(pct(j.itens[k] || 0, j.pontos)) + '% dos pontos</span>').join('<br>');
+    return '<polygon class="g-hit" points="' + cx + ',' + cy + ' ' + xy(i - .5, R + 34) + ' ' + xy(i + .5, R + 34) + '" data-tip="' + esc(tip) + '"/>'; }).join('');
+  return '<div class="legenda">' + P.map(j => '<span>' + ponto(j.n) + ' ' + esc(j.n) + '</span>').join('') + '</div><svg class="radar" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Radar do estilo de jogo">' + s + '</svg>';
+}
+
 function vResumo(todos) {
   const J = dados.jogadores, contam = Object.keys(todos).filter(k => todos[k].conta).sort().reverse();
   if (!contam.length) return '<div class="vazio">Nenhum dia com ' + MIN_PARTIDAS_DIA + ' partidas do trio ainda.</div>';
@@ -652,14 +669,14 @@ function vResumo(todos) {
 
   // 3) quem carregou: parte de cada um nos pontos, kills e dano do trio
   const fatia = (rot, k) => { const t = somaP(k); return '<div class="fatia"><span>' + rot + '</span><div class="fatias">' + P.map(j => t && j[k] ? '<i style="flex-grow:' + j[k] + ';background:' + cor(j.n) + '" data-tip="' + esc(ponto(j.n) + ' ' + esc(j.n) + ': <b>' + fmt(j[k]) + '</b> de ' + fmt(t)) + '">' + fmt(pct(j[k], t)) + '%</i>' : '').join('') + '</div></div>'; };
-  const carregou = '<div class="card"><h2>Quem carregou o trio <span class="sub">parte de cada um no total</span></h2><div class="legenda">' + J.map(n => '<span>' + ponto(n) + ' ' + esc(n) + '</span>').join('') + '</div>'
+  const carregou = '<div class="card carregou"><h2>Quem carregou o trio <span class="sub">parte de cada um no total</span></h2><div class="legenda">' + J.map(n => '<span>' + ponto(n) + ' ' + esc(n) + '</span>').join('') + '</div>'
     + fatia('Pontos', 'pontos') + fatia('Kills', 'kills') + fatia('Dano', 'dano') + fatia('Derrubadas', 'dbnos') + fatia('Assistências', 'assists') + fatia('Revives', 'revives')
     + fatia('Melhor nota da partida', 'melhorNota') + '</div>';
 
-  // 4) estilo de jogo: de onde vem cada 100 pontos do jogador
-  const maxFat = Math.max(1, ...P.flatMap(j => ITENS_REGRA.map(([k]) => pct(j.itens[k], j.pontos))));
-  const estilo = '<div class="card"><h2>Estilo de jogo <span class="sub">de onde vêm os pontos de cada um</span></h2><div class="rolagem"><table class="testilo"><tr><th></th>' + J.map(n => '<th>' + ponto(n) + ' ' + esc(n) + '</th>').join('') + '</tr>'
-    + ITENS_REGRA.map(([k, nome, , curto]) => '<tr><td data-tip="' + esc(nome) + '">' + curto + '</td>' + P.map(j => { const v = pct(j.itens[k], j.pontos); return '<td><div class="est" data-tip="' + esc(esc(nome) + ': <b>' + fmt(j.itens[k]) + '</b> pontos') + '"><div class="barra"><i data-w="' + v / maxFat * 100 + '" style="background:' + cor(j.n) + '"></i></div><b>' + fmt(v) + '%</b></div></td>'; }).join('') + '</tr>').join('') + '</table></div></div>';
+  // 4) estilo de jogo: radar com os pontos por item; a borda é o melhor dos três naquele item
+  const estilo = '<div class="card"><h2>Estilo de jogo <span class="sub">pontos em cada item · a borda é o melhor dos três</span></h2>' + radarEstilo(P)
+    + '<div class="rolagem"><table class="tso"><tr><th>Pontos</th>' + J.map(n => '<th class="num">' + ponto(n) + ' ' + esc(n) + '</th>').join('') + '</tr>'
+    + ITENS_REGRA.map(([k, nome, , curto]) => { const l = P.map(j => j.itens[k] || 0), m = unicoMaior(l); return '<tr><td data-tip="' + esc(nome) + '">' + curto + '</td>' + l.map((v, q) => '<td class="num' + (q === m ? ' top' : '') + '">' + fmt(v) + '</td>').join('') + '</tr>'; }).join('') + '</table></div></div>';
 
   // 5) calendário de MVPs e evolução
   const calendario = '<div class="card" style="margin-bottom:16px"><h2>MVP de cada dia <span class="sub">mais novo à esquerda · clique para abrir o dia</span></h2><div class="cal">' + ks.map(k => { const d = todos[k], m = d.mvp;
