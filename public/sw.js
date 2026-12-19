@@ -3,7 +3,7 @@ const PAGINA = 'xupa-pagina-1', DADOS = 'xupa-dados-1', IMAGENS = 'xupa-imagens-
 const ESPERA = 8000, MAX_PARTIDAS = 30;
 
 self.addEventListener('install', e => e.waitUntil(caches.open(PAGINA)
-  .then(c => c.addAll(['/', '/app.js', '/manifest.webmanifest', '/icone-192.png'])).then(() => self.skipWaiting())));
+  .then(c => c.addAll(['/', '/app.js', '/imagem.js', '/manifest.webmanifest', '/icone-192.png'])).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys()
   .then(ks => Promise.all(ks.filter(k => k.startsWith('xupa-') && ![PAGINA, DADOS, IMAGENS].includes(k)).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 

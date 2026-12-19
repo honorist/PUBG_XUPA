@@ -215,6 +215,17 @@
     .arma-mini { width: 48px; }
     #dica { white-space: normal; max-width: 260px; }
   }
+  /* exportar o dia como imagem */
+  .exp-barra { margin-bottom: 12px; }
+  .exporta { width: min(560px, calc(100vw - 16px)); max-width: none; max-height: calc(100dvh - 16px); margin: auto; padding: 14px; background: var(--painel); color: var(--texto); border: 1px solid var(--borda); border-radius: 12px; overflow-y: auto; }
+  .exporta::backdrop { background: rgba(0,0,0,.75); }
+  .exp-cab { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-size: 16px; }
+  .exp-grande { display: block; height: min(54dvh, 600px); max-width: 100%; aspect-ratio: 4/5; margin: 0 auto 12px; border-radius: 8px; border: 1px solid var(--linha); }
+  .exp-op { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+  .exp-op button { padding: 4px; background: var(--fundo2); border: 2px solid var(--linha); color: var(--fraco); font-size: 12px; min-width: 0; }
+  .exp-op button.ativo { border-color: var(--acento); color: var(--acento); }
+  .exp-op img { display: block; width: 100%; aspect-ratio: 4/5; border-radius: 4px; margin-bottom: 4px; }
+  .exp-acoes { display: flex; gap: 8px; margin: 12px 0 6px; } .exp-acoes button { flex: 1; min-height: 44px; }
   /* aplicativo no celular: barra embaixo, ao alcance do dedão */
   nav.baixo, nav.mais { display: none; }
   [hidden] { display: none !important; }
@@ -291,6 +302,7 @@
   <section id="conteudo"></section>
   <div id="dica"></div>
 </main>
+<script src="imagem.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

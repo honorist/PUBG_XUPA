@@ -202,6 +202,7 @@ function render() {
   });
   const liga = (attr, fn) => c.querySelectorAll(`[data-${attr}]`).forEach(b => b.onclick = () => { fn(b.dataset[attr]); dica.style.display = 'none'; render(); });
   c.querySelectorAll('[data-ver]').forEach(b => b.onclick = () => abrirPartida(b.dataset.ver));
+  c.querySelectorAll('[data-exportar]').forEach(b => b.onclick = () => exportarDia(b.dataset.exportar));
   c.querySelectorAll('[data-ir]').forEach(b => b.onclick = () => { aba = b.dataset.ir; render(); });
   liga('filtro', v => filtroDia = v);
   liga('mvpdia', v => { mvpDia = v; aba = 'mvp'; });
@@ -554,7 +555,8 @@ function vMvp() {
       + '<button class="filtro" data-ver="' + p.id + '">Ver partida</button></div><div class="rolagem"><table class="tso tmvp"><tr><th>Jogador</th>' + ITENS_REGRA.map(([, , , curto]) => '<th class="num">' + curto + '</th>' + (curto === 'Kills' ? '<th class="num" data-tip="Kills em bot: não valem ponto">Bots</th>' : '')).join('') + '<th class="num">Pontos</th></tr>'
       + J.map(n => { const t = totalDe(itens[n]); return '<tr><td class="nome">' + ponto(n) + ' ' + esc(n) + '</td>' + ITENS_REGRA.map(([k]) => cel(itens[n][k], false) + (k === 'kill' ? celBot(p.jogadores.find(x => x.nome === n).killsBot) : '')).join('') + '<td class="num so' + (t === m ? ' top' : '') + '">' + pts(t) + '</td></tr>'; }).join('') + '</table></div></div>';
   }).join('');
-  return escolha + aviso + cab + resumo + '<div class="card"><h2>Partida por partida <span class="sub">' + plural(d.partidas, 'partida', 'partidas') + ' do trio, da mais nova para a mais antiga</span><button class="filtro" data-ir="regras" style="margin-left:auto">Ver pontuação</button></h2>' + partidas + '</div>';
+  const exporta = '<div class="exp-barra"><button data-exportar="' + mvpDia + '">Exportar imagem</button></div>';
+  return escolha + aviso + exporta + cab + resumo + '<div class="card"><h2>Partida por partida <span class="sub">' + plural(d.partidas, 'partida', 'partidas') + ' do trio, da mais nova para a mais antiga</span><button class="filtro" data-ir="regras" style="margin-left:auto">Ver pontuação</button></h2>' + partidas + '</div>';
 }
 // ---------- MVP: resumo geral do período ----------
 // Mesma base do MVP: só partidas dos três juntos, em dias com o mínimo de partidas.
