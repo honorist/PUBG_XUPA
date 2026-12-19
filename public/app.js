@@ -3,7 +3,7 @@ const MAPAS = { Baltic_Main: 'Erangel', Erangel_Main: 'Erangel', Desert_Main: 'M
   DihorOtok_Main: 'Vikendi', Summerland_Main: 'Karakin', Chimera_Main: 'Paramo', Heaven_Main: 'Haven',
   Tiger_Main: 'Taego', Kiki_Main: 'Deston', Neon_Main: 'Rondo', Range_Main: 'Camp Jackal', Hacienda_M_Main: 'Hacienda' };
 const CORES = ['var(--j0)', 'var(--j1)', 'var(--j2)'];
-const ABAS = ['geral', 'partidas', 'armas', 'mapa', 'temporada', 'dia', 'mvp', 'regras', 'guia'];
+const ABAS = ['geral', 'partidas', 'armas', 'mapa', 'dia', 'mvp', 'regras', 'guia'];
 const PERIODOS = [[7, '7 dias'], [30, '30 dias'], [180, '6 meses'], [0, 'Tudo']];
 const CRITERIOS = [['k', 'Kills'], ['d', 'Derrubadas'], ['dano', 'Dano'], ['p', 'Mais pegas'], ['e', 'Mais equipadas']];
 
@@ -146,8 +146,7 @@ async function carregar() {
   if (!selJog) selJog = dados.jogadores[0];
   const u = dados.ultimaAtualizacao ? 'Última atualização: ' + new Date(dados.ultimaAtualizacao).toLocaleString('pt-BR') : 'Ainda não atualizado';
   const dias = dados.partidas.length ? Math.ceil((Date.now() - Date.parse(dados.partidas[dados.partidas.length - 1].data)) / 864e5) : 0;
-  $('#info').innerHTML = u + '<br>' + plural(dados.partidas.length, 'partida guardada', 'partidas guardadas') + (dias ? ' · ' + dias + ' dias de histórico' : '')
-    + (dados.temporada ? ' · Temporada ' + esc(dados.temporada.split('-').pop()) : '');
+  $('#info').innerHTML = u + '<br>' + plural(dados.partidas.length, 'partida guardada', 'partidas guardadas') + (dias ? ' · ' + dias + ' dias de histórico' : '');
   if (!dados.temChave) msg('Falta a chave da API. Crie em <b>developer.pubg.com</b>, rode <code>setx PUBG_API_KEY "sua-chave"</code> e reinicie o <code>iniciar.bat</code>.', true);
   else if (dados.avisos.length) msg(dados.avisos.map(esc).join('<br>'));
   else msg('');
@@ -182,7 +181,7 @@ function render() {
   document.querySelectorAll('nav a').forEach(a => a.classList.toggle('ativo', a.dataset.aba === aba));
   if (aba !== 'partida' && location.hash.slice(1) !== aba) history.replaceState(null, '', '#' + aba);
   const c = $('#conteudo');
-  const vistas = { geral: vGeral, partidas: vPartidas, partida: vPartida, armas: vArmas, mapa: vMapa, temporada: vTemporada,
+  const vistas = { geral: vGeral, partidas: vPartidas, partida: vPartida, armas: vArmas, mapa: vMapa,
     dia: () => barraPeriodo() + vDia(), mvp: vMvp, regras: vRegras, guia: vGuia };
   c.innerHTML = vistas[aba]();
   contar(c);
@@ -412,30 +411,7 @@ function vArmas() {
   return filtros + fav + comp + `<div class="grade g3">${cards}</div>`;
 }
 
-// ---------- Temporada e Kills por dia ----------
-function vTemporada() {
-  if (!dados.temporada) return '<div class="vazio">Sem dados de temporada. Clique em Atualizar.</div>';
-  return '<div class="sub" style="margin-bottom:12px">Os números da temporada vêm somados da API: kills e K/D incluem bots.</div><div class="grade">' + dados.jogadores.map(n => {
-    const st = dados.stats[n] || {}, rk = dados.ranked[n] || {};
-    const modos = Object.entries(st).filter(([, s]) => s.roundsPlayed > 0).sort((a, b) => b[1].roundsPlayed - a[1].roundsPlayed);
-    const blocoModos = modos.map(([m, s]) => {
-      const kd = s.kills / Math.max(1, s.losses);
-      return `<h3 class="sub" style="margin:12px 0 6px">${modo(m)}</h3><div class="kpis">
-        <div class="kpi">${num(s.roundsPlayed)}<span>Partidas</span></div>
-        <div class="kpi">${num(s.wins)}<span>Vitórias</span></div>
-        <div class="kpi">${num(s.top10s)}<span>Top 10</span></div>
-        <div class="kpi">${num(kd, 2)}<span>K/D</span></div>
-        <div class="kpi">${num(s.damageDealt / s.roundsPlayed)}<span>Dano médio</span></div>
-        <div class="kpi">${num(s.kills)}<span>Kills</span></div></div>`;
-    }).join('');
-    const blocoRanked = Object.entries(rk).filter(([, s]) => s.roundsPlayed > 0).map(([m, s]) =>
-      `<div class="kpi" style="margin-top:8px"><span>Ranked ${modo(m)}</span><b>${esc(s.currentTier?.tier || '')} ${esc(s.currentTier?.subTier || '')} · ${fmt(s.currentRankPoint)} pts</b>
-       <span>${s.roundsPlayed} partidas · ${s.wins} vitórias · KDA ${fmt(s.kda, 2)}</span></div>`).join('');
-    return `<div class="card"><h2><span class="ponto" style="background:${cor(n)}"></span>${esc(n)}</h2>
-      ${blocoModos || '<div class="vazio">Nenhuma partida nesta temporada.</div>'}${blocoRanked}</div>`;
-  }).join('') + '</div>';
-}
-
+// ---------- Kills por dia ----------
 // Kills por dia: partidas com pelo menos 2 deles no mesmo time; dia pela meia-noite de Brasília.
 // Recordes do filtro escolhido: em empate, fica quem fez primeiro.
 function recordes(ps, dias) {

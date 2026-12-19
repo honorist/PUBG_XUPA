@@ -29,8 +29,7 @@ const MAPA_IMG = { Baltic_Main: 'Erangel_Main_Low_Res', Erangel_Main: 'Erangel_M
   Kiki_Main: 'Deston_Main_Low_Res', Neon_Main: 'Rondo_Main_No_Text_Low_Res', Range_Main: 'Camp_Jackal_Main_Low_Res' };
 
 const API = 'https://api.pubg.com/shards/' + CONFIG.shard;
-const SEASONS_TTL = 24 * 3600 * 1000;
-const LENTO_TTL = 6 * 3600 * 1000;     // lifetime, maestria, sobrevivência e ranked
+const LENTO_TTL = 6 * 3600 * 1000;     // lifetime, maestria e sobrevivência
 const VERSAO_PARTIDA = 3;
 // a telemetria some do servidor da PUBG pouco depois dos 14 dias; passado isso, não adianta tentar completar o resumo antigo
 const JANELA = 21 * 24 * 3600 * 1000;
@@ -164,8 +163,7 @@ async function emLotes(itens, n, fn) {
 
 // ---------- estado ----------
 const ARQ_ESTADO = path.join(CACHE, 'estado.json');
-const estado = () => Object.assign({ ultimaAtualizacao: 0, jogadores: {}, temporada: null, seasonsEm: 0, stats: {}, ranked: {},
-  lifetime: {}, maestria: {}, sobrevivencia: {}, lentoEm: 0, avisos: [] }, lerJson(ARQ_ESTADO, {}));
+const estado = () => Object.assign({ ultimaAtualizacao: 0, jogadores: {}, lifetime: {}, maestria: {}, sobrevivencia: {}, lentoEm: 0, avisos: [] }, lerJson(ARQ_ESTADO, {}));
 
 async function executarAtualizacao() {
   const e = estado();
@@ -183,20 +181,9 @@ async function executarAtualizacao() {
   for (const n of TRIO) if (!pj.data.find(p => p.attributes.name === n)) avisos.push('Jogador não encontrado: ' + n);
   const ids = Object.entries(e.jogadores).filter(([n]) => TRIO.includes(n)).map(([n, j]) => [n, j.id]);
 
-  // 2) temporada atual e estatísticas dela
-  if (!e.temporada || Date.now() - e.seasonsEm > SEASONS_TTL) {
-    const s = await api('/seasons');
-    e.temporada = s.data.find(x => x.attributes.isCurrentSeason)?.id || null;
-    e.seasonsEm = Date.now();
-  }
-  if (e.temporada) {
-    etapa('Temporada atual', ids.length);
-    for (const [n, id] of ids) await tenta('Temporada de ' + n, async () => { e.stats[n] = (await api(`/players/${id}/seasons/${e.temporada}`)).data.attributes.gameModeStats; });
-  }
-
-  // 3) dados que mudam devagar: no máximo a cada 6 h
+  // 2) dados que mudam devagar: no máximo a cada 6 h
   if (Date.now() - e.lentoEm > LENTO_TTL) {
-    etapa('Conta, armas e nível (devagar por causa do limite da API)', ids.length * 4);
+    etapa('Conta, armas e nível (devagar por causa do limite da API)', ids.length * 3);
     for (const [n, id] of ids) {
       await tenta('Total da conta de ' + n, async () => { e.lifetime[n] = (await api(`/players/${id}/seasons/lifetime`)).data.attributes.gameModeStats; });
       await tenta('Armas de ' + n, async () => {
@@ -212,12 +199,11 @@ async function executarAtualizacao() {
         const s = (await api(`/players/${id}/survival_mastery`)).data.attributes;
         e.sobrevivencia[n] = { nivel: s.level, tier: s.tier, xp: s.xp, partidas: s.totalMatchesPlayed };
       });
-      if (e.temporada) await tenta('Ranked de ' + n, async () => { e.ranked[n] = (await api(`/players/${id}/seasons/${e.temporada}/ranked`)).data.attributes.rankedGameModeStats; });
     }
     e.lentoEm = Date.now();
   }
 
-  // 4) partidas novas (e as antigas sem bots/telemetria, se ainda estiverem nos 14 dias)
+  // 3) partidas novas (e as antigas sem bots/telemetria, se ainda estiverem nos 14 dias)
   const todas = [...new Set(Object.values(e.jogadores).flatMap(j => j.partidas))];
   const faltam = todas.filter(id => precisaPartida(lerJson(arqPartida(id), null)));
   etapa('Baixando partidas', faltam.length);
@@ -225,7 +211,7 @@ async function executarAtualizacao() {
   const semV2 = rp.filter(r => r.erro).length;
   if (semV2) avisos.push(semV2 + ' partida(s) já saíram dos 14 dias da API: ficam sem bots e armas.');
 
-  // 5) telemetria das partidas que ainda não têm resumo
+  // 4) telemetria das partidas que ainda não têm resumo
   const semTele = todas.map(id => lerJson(arqPartida(id), null)).filter(p => p?.telemetria && precisaTele(p, lerJson(arqTele(p.id), null)));
   etapa('Baixando telemetria (armas, bots, quem matou)', semTele.length);
   const rt = await emLotes(semTele, 3, obterTelemetria);
@@ -331,8 +317,8 @@ function montarDados() {
   }
   partidas.sort((a, b) => b.data.localeCompare(a.data));
   return {
-    temChave: !!lerChave(), jogadores: TRIO, ultimaAtualizacao: e.ultimaAtualizacao, temporada: e.temporada,
-    stats: e.stats, ranked: e.ranked, lifetime: e.lifetime, maestria: e.maestria, sobrevivencia: e.sobrevivencia,
+    temChave: !!lerChave(), jogadores: TRIO, ultimaAtualizacao: e.ultimaAtualizacao,
+    lifetime: e.lifetime, maestria: e.maestria, sobrevivencia: e.sobrevivencia,
     lentoEm: e.lentoEm, regras: regras(), partidas, avisos: e.avisos || [],
   };
 }
