@@ -557,6 +557,7 @@ const unicoMaior = l => { const m = Math.max(...l); return m > 0 && l.filter(v =
 function perfilResumo(n, jogos, ds) {
   const xs = jogos.map(p => p.jogadores.find(x => x.nome === n)), T = xs.length, soma = f => xs.reduce((s, x) => s + (f(x) || 0), 0);
   const comTel = xs.filter(x => x.tel?.lado), comReceb = xs.filter(x => x.tel?.recebido), comGran = xs.filter(x => x.tel?.granadas);
+  const granada = g => comGran.reduce((s, x) => s + (x.tel.granadas[g]?.n || 0), 0), vivoDe = p => p.jogadores.find(x => x.nome === n).tempoVivo;
   const itens = {}; xs.map(itensDe).forEach(i => { for (const k in i) itens[k] = (itens[k] || 0) + i[k].pts; });
   const armas = {}; xs.forEach(x => Object.entries(x.tel?.armas || {}).forEach(([a, v]) => { const s = armas[a] ??= { k: 0, dano: 0 }; s.k += v.k; s.dano += v.dano; }));
   const arma = Object.entries(armas).sort((a, b) => b[1].k - a[1].k || b[1].dano - a[1].dano)[0];
@@ -567,6 +568,12 @@ function perfilResumo(n, jogos, ds) {
     zeradas: xs.filter(x => !x.kills).length, dano: soma(x => x.dano), assists: soma(x => x.assists), revives: soma(x => x.revives), dbnos: soma(x => x.dbnos),
     hs: soma(x => x.headshots), vivo: soma(x => x.tempoVivo), dist: Math.max(0, ...xs.map(x => x.maiorKill || 0)), boosts: soma(x => x.boosts), curas: soma(x => x.heals),
     so: comTel.reduce((s, x) => s + x.tel.lado.so, 0), killsTel, recebido: comReceb.length ? comReceb.reduce((s, x) => s + (x.tel.recebido.inimigo || 0), 0) / comReceb.length : null,
+    maxKills: Math.max(0, ...xs.map(x => x.kills || 0)), maxDano: Math.max(0, ...xs.map(x => x.dano || 0)), um: comTel.reduce((s, x) => s + x.tel.lado.um, 0),
+    fumaca: granada('Smoke Grenade'), molotov: granada('Molotov Cocktail'), aPe: soma(x => x.aPe), carro: soma(x => x.carro), nado: soma(x => x.nado),
+    levantado: soma(x => Object.values(x.tel?.levantadoPor || {}).reduce((s, v) => s + v, 0)), zona: comReceb.reduce((s, x) => s + (x.tel.recebido.zona || 0), 0),
+    quase: xs.filter(x => x.dano >= 200 && !x.kills).length,
+    ultimo: jogos.filter(p => p.jogadores.every(y => y.nome === n || y.tempoVivo < vivoDe(p))).length,
+    primeiro: jogos.filter(p => p.jogadores.every(y => y.nome === n ? y.morte !== 'alive' : y.tempoVivo > vivoDe(p))).length,
     gran: comGran.reduce((s, x) => s + Object.values(x.tel.granadas).reduce((q, g) => q + g.n, 0), 0), arma: arma && arma[1].k ? { nome: arma[0], k: arma[1].k } : null };
 }
 
@@ -582,6 +589,23 @@ const TITULOS = [
   ['Saco de pancada', 'mais dano recebido de inimigos por partida', j => j.recebido || 0, j => fmt(j.recebido) + ' por partida'],
   ['Sobrevivente', 'mais tempo vivo por partida', j => j.vivo / j.T, j => tempo(j.vivo / j.T) + ' por partida'],
   ['Caça-bot', 'mais kills em bot, que não valem ponto', j => j.bots, j => plural(j.bots, 'bot', 'bots')],
+  ['Derruba-poste', 'mais derrubadas', j => j.dbnos, j => plural(j.dbnos, 'derrubada', 'derrubadas')],
+  ['Dia de fúria', 'mais kills em uma partida', j => j.maxKills, j => plural(j.maxKills, 'kill', 'kills') + ' em uma partida'],
+  ['Trator', 'maior dano em uma partida', j => Math.round(j.maxDano), j => fmt(j.maxDano) + ' de dano em uma partida'],
+  ['Segura as pontas', 'mais kills com 1 companheiro caído ou morto', j => j.um, j => plural(j.um, 'kill', 'kills') + ' com 1 fora'],
+  ['Incendiário', 'mais molotovs usados', j => j.molotov, j => plural(j.molotov, 'molotov', 'molotovs')],
+  ['Mágico', 'mais granadas de fumaça usadas', j => j.fumaca, j => plural(j.fumaca, 'fumaça', 'fumaças')],
+  ['Último dos moicanos', 'mais vezes o último do trio vivo', j => j.ultimo, j => plural(j.ultimo, 'vez', 'vezes')],
+  ['Maratonista', 'mais distância a pé', j => Math.round(j.aPe), j => fmt(j.aPe / 1000, 1) + ' km a pé'],
+  ['Energético', 'mais boosts usados', j => j.boosts, j => plural(j.boosts, 'boost', 'boosts')],
+  ['Uber', 'mais distância de veículo', j => Math.round(j.carro), j => fmt(j.carro / 1000, 1) + ' km de veículo'],
+  ['Peixe', 'mais distância nadando', j => Math.round(j.nado), j => fmt(j.nado) + ' m nadando'],
+  ['Farmácia', 'mais curas usadas', j => j.curas, j => plural(j.curas, 'cura', 'curas')],
+  ['Paz e amor', 'mais partidas sem kill', j => j.zeradas, j => plural(j.zeradas, 'partida', 'partidas') + ' sem kill'],
+  ['Cliente do SAMU', 'mais vezes levantado pelos outros', j => j.levantado, j => 'levantado ' + plural(j.levantado, 'vez', 'vezes')],
+  ['Abre o caixão', 'mais vezes o primeiro do trio a morrer', j => j.primeiro, j => plural(j.primeiro, 'vez', 'vezes')],
+  ['Amigo do gás', 'mais dano recebido da zona', j => Math.round(j.zona), j => fmt(j.zona) + ' de dano da zona'],
+  ['Quase', 'mais partidas com 200 ou mais de dano e nenhuma kill', j => j.quase, j => plural(j.quase, 'partida', 'partidas') + ' com 200+ de dano e 0 kill'],
 ];
 
 // linhas: pontos por partida em cada dia, dia mais novo à esquerda
@@ -635,12 +659,12 @@ function vResumo(todos) {
     + '<div class="kpi">' + num(somaP('kills')) + maisBot(somaP('bots')) + '<span>Kills do trio</span></div>' + kpi(total, 'Pontos do trio') + '</div>';
 
   // 2) cartão de cada jogador, com os títulos que ganhou
-  const donos = TITULOS.map(([nome, desc, f, txt]) => { const i = unicoMaior(P.map(f)); return i < 0 ? null : { nome, desc, n: J[i], txt: txt(P[i]) }; }).filter(Boolean);
+  const donos = TITULOS.map(([nome, desc, f, txt]) => { const i = unicoMaior(P.map(f)); return i < 0 ? null : { nome, n: J[i], txt: txt(P[i]), tip: '<b>' + nome + '</b>: ' + desc + '<br>' + P.slice().sort((x, y) => f(y) - f(x)).map(j => ponto(j.n) + ' ' + esc(j.n) + ' <b>' + txt(j) + '</b>').join('<br>') }; }).filter(Boolean);
   const ordem = P.slice().sort((a, b) => b.mvps - a.mvps || b.pontos - a.pontos);
   const cartoes = '<div class="placar">' + ordem.map((j, i) => '<div class="pl" style="border-top-color:' + cor(j.n) + '"><div class="pl-nome">' + ponto(j.n) + ' ' + esc(j.n) + (i === 0 && (j.mvps > ordem[1].mvps || j.pontos > ordem[1].pontos) ? ' <span class="tag mvp">MVP do período</span>' : '') + '</div>'
     + '<div class="pl-big">' + num(j.mvps) + '<small>' + (j.mvps === 1 ? 'MVP' : 'MVPs') + ' em ' + plural(ks.length, 'dia', 'dias') + '</small></div>'
     + '<div class="sub">' + fmt(j.pontos) + ' pontos · ' + comBot(j.kills, j.bots) + ' kills' + (j.melhorSeq > 1 ? ' · ' + j.melhorSeq + ' dias seguidos de MVP' : '') + '</div>'
-    + '<div class="titulos">' + (donos.filter(t => t.n === j.n).map(t => '<span class="titulo" data-tip="' + esc(t.desc) + '"><b>' + t.nome + '</b> ' + t.txt + '</span>').join('') || '<span class="sub">Nenhum título no período.</span>') + '</div>'
+    + '<div class="titulos">' + (donos.filter(t => t.n === j.n).map(t => '<span class="titulo" data-tip="' + esc(t.tip) + '"><b>' + t.nome + '</b> ' + t.txt + '</span>').join('') || '<span class="sub">Nenhum título no período.</span>') + '</div>'
     + (j.arma ? '<div class="arma-res">' + imgArma(j.arma.nome, 'arma-mini') + '<span><b>' + esc(j.arma.nome) + '</b> <span class="sub">arma com mais kills · ' + plural(j.arma.k, 'kill', 'kills') + '</span></span></div>' : '') + '</div>').join('') + '</div>';
 
   // 3) quem carregou: parte de cada um nos pontos, kills e dano do trio
