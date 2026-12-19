@@ -490,14 +490,14 @@ function killsSozinho(ps, quem) {
 // Só partidas dos três juntos, em dias com MIN_PARTIDAS_DIA ou mais delas. Nota = soma dos pontos do dia.
 const ITENS_REGRA = [['kill', 'Kill em humano', 'Kill em bot não vale ponto.', 'Kills'], ['umFora', 'Bônus: kill com 1 fora', 'Soma na kill quando um dos outros está caído ou morto e o outro está em pé.', '+1 fora'],
   ['sozinho', 'Bônus: kill sozinho', 'Soma na kill quando os outros dois estão caídos ou mortos. Não acumula com o bônus de 1 fora.', '+Sozinho'],
-  ['dano', 'Cada 100 de dano', 'Proporcional: 50 de dano vale metade. Só dano em humanos.', 'Dano'], ['assist', 'Assistência', 'Só em kill de humano.', 'Assist.'],
+  ['dano', 'Cada 100 de dano', 'Só cada 100 completos, por partida: 99 não conta, 199 conta um, 200 conta dois. Só dano em humanos.', 'Dano'], ['assist', 'Assistência', 'Só em kill de humano.', 'Assist.'],
   ['revive', 'Revive', 'Cada vez que levanta um companheiro.', 'Revives'], ['derrubada', 'Derrubada', 'Só derrubada de humano.', 'Derrub.']];
 // cada item da nota de um jogador numa partida: quantidade e pontos (quantidade null = partida antiga, sem o dado)
 function itensDe(x) {
   const P = dados.regras.pontos, l = x.tel?.lado;
-  const q = { kill: x.kills, umFora: l ? l.um : null, sozinho: l ? l.so : null, dano: x.dano, assist: x.assists, revive: x.revives, derrubada: x.dbnos };
-  // o dano é arredondado por partida, para a soma na tela fechar com o total
-  return Object.fromEntries(Object.entries(q).map(([k, n]) => [k, { q: n, pts: k === 'dano' ? Math.round(P.dano * n / 100) : P[k] * (n || 0) }]));
+  const q = { kill: x.kills, umFora: l ? l.um : null, sozinho: l ? l.so : null, dano: Math.floor(x.dano), assist: x.assists, revive: x.revives, derrubada: x.dbnos };
+  // dano: só cada 100 completos na partida valem ponto (99 = nada, 199 = um)
+  return Object.fromEntries(Object.entries(q).map(([k, n]) => [k, { q: n, pts: k === 'dano' ? P.dano * Math.floor(n / 100) : P[k] * (n || 0) }]));
 }
 const totalDe = itens => Object.values(itens).reduce((s, i) => s + i.pts, 0);
 const pontosDe = x => totalDe(itensDe(x));
