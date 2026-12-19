@@ -8,8 +8,13 @@ Painel do trio **MacGyveR89, Kartagos e uilidam** no PUBG, com dados da [API ofi
 - **Partida:** time, feed de kills e **replay no mapa** (rota, pouso, zona, kills e mortes), com play e velocidade.
 - **Armas:** ranking por kills, derrubadas, dano, vezes pega e vezes equipada, no período (telemetria) e na conta (maestria de armas).
 - **Mapa:** onde o trio cai e mapa de calor de kills e mortes.
-- **Temporada, Comparativo do trio e Kills por dia.**
+- **Kills por dia:** placar de dias em 1º, gráfico por dia (mais novo à esquerda) e histórico de partidas, cada uma com o consolidado do grupo e uma linha por jogador.
+- **Temporada e Comparativo do trio.**
 - **Guia:** salas secretas de cada mapa, mapa datamined, setup de áudio do SteelSeries Sonar, opções de abertura da Steam e vídeos.
+
+## Regras
+- Kill de bot não soma: aparece entre parênteses, `7 (+2)`. Conta inteira, temporada e maestria vêm somadas da API e incluem bots.
+- O dia só conta vitória com 5 partidas ou mais do grupo no filtro escolhido; com menos, fica marcado "Dia sem contar".
 
 ## Histórico
 A API guarda só 14 dias de partidas. O servidor salva tudo o que baixa no cache, então o histórico cresce a cada **Atualizar**. Se ninguém atualizar por mais de 14 dias, as partidas desse intervalo se perdem.

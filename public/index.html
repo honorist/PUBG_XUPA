@@ -67,29 +67,33 @@
   .g-hit:hover { fill: rgba(255,255,255,.06); }
   #dica { position: fixed; pointer-events: none; background: var(--fundo2); border: 1px solid var(--linha); border-radius: 8px; padding: 8px 12px; font-size: 13px; line-height: 1.5; box-shadow: 0 6px 20px rgba(0,0,0,.5); z-index: 20; display: none; white-space: nowrap; }
   @keyframes crescer { from { transform: scaleY(0); } to { transform: scaleY(1); } }
-  .dias { grid-template-columns: repeat(auto-fit, minmax(620px, 1fr)); }
-  .tdia td { padding: 10px 8px; font-size: 16px; }
-  .tdia td.nome { font-weight: 600; }
-  .tdia td.kills { font-size: 26px; font-weight: 800; }
-  .tdia td.top { color: var(--acento); font-weight: 800; }
-  .tdia tr.fora td { opacity: .5; font-size: 13px; }
   .hist td, .hist th { padding: 5px 5px; font-size: 12px; }
   .rolagem { overflow-x: auto; }
-  .dia-cab { display: flex; justify-content: space-between; align-items: baseline; }
+  .bk { color: var(--fraco); font-size: max(.75em, 11px); font-weight: 500; white-space: nowrap; }
+  .g-bot { fill: var(--fraco); font-size: 12px; }
+  .g-sem { fill: var(--vermelho); font-size: 11px; font-weight: 600; }
+  .tag.sem { background: oklch(25% .05 25); color: var(--vermelho); }
+  .tit-hist { font-size: 16px; margin: 0 0 12px; }
+  details.dia { margin-bottom: 12px; }
+  details.dia summary { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; cursor: pointer; list-style: none; }
+  details.dia summary::-webkit-details-marker { display: none; }
+  details.dia summary::before { content: '▸'; color: var(--acento); }
+  details.dia[open] summary::before { content: '▾'; }
+  .dia-kills { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-left: auto; }
+  .pt { background: var(--fundo2); border: 1px solid var(--linha); border-radius: 8px; padding: 12px; margin-top: 12px; }
+  .pt.venceu { border-color: var(--verde); }
+  .pt-cab { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-bottom: 8px; }
+  .pt-cab button { margin-left: auto; }
+  .tpt td.num { width: 72px; } .tpt td.kills { width: 90px; } .tpt td:first-child { width: 140px; } .tpt td:nth-child(13) { width: 210px; }
+  .tpt td.nome { font-weight: 600; }
+  .tpt td.kills { font-size: 18px; font-weight: 800; }
+  .tpt td.top { color: var(--acento); font-weight: 700; }
+  .tpt tr.grupo td { background: var(--linha2); font-weight: 700; }
+  .tpt tr.fora td { opacity: .5; }
+  .tpt .vivo { color: var(--verde); }
   .dia-data { font-size: 22px; }
-  .dia-tit { color: var(--acento); font-weight: 600; margin: 4px 0 12px; }
-  .rk { display: grid; grid-template-columns: 34px 1fr 80px 60px 70px 70px 64px; align-items: center; gap: 10px; padding: 6px 0; }
-  .rk.fora { grid-template-columns: 34px 1fr auto; opacity: .55; }
-  .rk-k { text-align: right; font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; }
-  .rk-k .barra { height: 4px; margin-top: 2px; }
-  .rk-n { text-align: right; font-size: 17px; font-variant-numeric: tabular-nums; }
   .rk-cab { padding: 0; color: var(--fraco); font-size: 11px; text-transform: uppercase; letter-spacing: .4px; }
   .rk-cab span { text-align: right; }
-  .rk-p { text-align: right; }
-  .pos { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--campo); color: var(--fraco); font-size: 12px; font-weight: 700; }
-  .pos1 { background: var(--acento); color: #000; }
-  .pos2 { background: #b8c0cc; color: #000; }
-  .pos3 { background: #a0673a; color: #fff; }
   .filtros { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
   .filtro { background: var(--painel); color: var(--fraco); border: 1px solid var(--linha); font-weight: 500; }
   .filtro.ativo { background: var(--acento); color: #000; border-color: var(--acento); font-weight: 700; }
@@ -145,7 +149,7 @@
     nav::-webkit-scrollbar { display: none; }
     nav a { padding: 10px 10px; white-space: nowrap; flex: none; }
     main { padding: 12px; }
-    .grade, .dias, .g3, .mapas { grid-template-columns: 1fr; gap: 12px; }
+    .grade, .g3, .mapas { grid-template-columns: 1fr; gap: 12px; }
     .card, .pl { padding: 12px; }
     .card { overflow-x: auto; }
     .card h2 { flex-wrap: wrap; font-size: 15px; }
@@ -159,12 +163,6 @@
     .legenda { flex-wrap: wrap; gap: 6px 14px; }
     .filtro { padding: 6px 10px; font-size: 12px; }
     .linha-filtros .sub { width: 100%; }
-    .tdia th:nth-child(4), .tdia td:nth-child(4) { display: none; }
-    .tdia th { padding: 4px 3px; font-size: 11px; }
-    .tdia td { padding: 7px 3px; font-size: 13px; }
-    .tdia td.kills { font-size: 20px; }
-    .tdia tr.fora td { white-space: normal; }
-    .pos { width: 24px; height: 24px; font-size: 11px; }
     .dia-data { font-size: 18px; }
     .tarmas td:first-child { width: auto; }
     .arma-big { font-size: 22px; }

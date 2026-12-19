@@ -242,6 +242,19 @@ function iniciarAtualizacao() {
 }
 
 // ---------- dados para a página ----------
+// Kill de bot não soma: kills fica só com humanos e killsBot guarda as de bot (null sem telemetria).
+// O cache continua com o total da API; a separação é feita aqui, na saída, pelo feed da telemetria.
+function separarBots(x, feed) {
+  if (!feed) return { ...x, killsBot: null };
+  const killsBot = Math.min(x.kills, feed.filter(f => f.m === x.nome && f.vb).length);
+  return { ...x, kills: x.kills - killsBot, killsBot };
+}
+function armasSemBots(armas, nome, feed) {
+  return Object.fromEntries(Object.entries(armas).map(([a, s]) => {
+    const kb = Math.min(s.k, (feed || []).filter(f => f.m === nome && f.vb && f.a === a).length);
+    return [a, { ...s, k: s.k - kb, kb }];
+  }));
+}
 // Uma linha por partida com os jogadores do trio que estavam nela (e a telemetria resumida deles).
 function montarDados() {
   const e = estado();
@@ -256,8 +269,8 @@ function montarDados() {
       for (const x of r.jogadores) {
         if (!TRIO.includes(x.nome)) continue;
         const t = tel?.jogadores?.[x.nome];
-        j[x.nome] = { ...x, colocacao: r.rank, venceu: r.venceu, comTrio: nossos,
-          tel: t ? { armas: t.armas, kh: t.kh, kb: t.kb, pegas: t.pegas, mortoPor: t.mortoPor, pouso: t.pouso || null, kp: t.kp || [], hits: t.hits || null } : null };
+        j[x.nome] = { ...separarBots(x, tel?.feed), colocacao: r.rank, venceu: r.venceu, comTrio: nossos,
+          tel: t ? { armas: armasSemBots(t.armas, x.nome, tel.feed), kh: t.kh, kb: t.kb, pegas: t.pegas, mortoPor: t.mortoPor, pouso: t.pouso || null, kp: t.kp || [], hits: t.hits || null } : null };
       }
     }
     if (!Object.keys(j).length) continue;
@@ -339,7 +352,8 @@ const servidor = http.createServer(async (req, res) => {
       let tel = null;
       try { tel = await obterTelemetria(p); } catch (_) { /* sem telemetria */ }
       const rotas = tel?.jogadores ? Object.fromEntries(Object.entries(tel.jogadores).map(([n, x]) => [n, { rota: x.rota || [], pouso: x.pouso, kp: x.kp, morte: x.mortoPor }])) : null;
-      return enviar(res, 200, { ...p, feed: tel?.feed || null, rotas, zona: tel?.zona || null });
+      const rosters = p.rosters.map(r => ({ ...r, jogadores: r.jogadores.map(x => separarBots(x, tel?.feed)) }));
+      return enviar(res, 200, { ...p, rosters, feed: tel?.feed || null, rotas, zona: tel?.zona || null });
     }
     enviar(res, 404, { erro: 'rota inexistente' });
   } catch (err) {
