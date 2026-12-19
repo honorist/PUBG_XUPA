@@ -1,4 +1,6 @@
 cache/
+target/
 node_modules/
 .env
 *.log
+*.exe

@@ -1,0 +1,7 @@
+target/
+cache/
+node_modules/
+.git/
+*.exe
+*.log
+.env

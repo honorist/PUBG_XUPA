@@ -18,16 +18,21 @@ Painel do trio **MacGyveR89, Kartagos e uilidam** no PUBG, com dados da [API ofi
 - Bot nunca conta (kill, dano, derrubada, assistência, headshot, distância, acertos). As kills de bot aparecem entre parênteses, `7 (+2 bots)`. Partidas antigas, sem o resumo novo da telemetria, ainda têm bots em dano, derrubadas e assistências. Conta inteira, temporada e maestria vêm somadas da API e incluem bots.
 - O dia só conta vitória com 5 partidas ou mais do grupo no filtro escolhido; com menos, fica marcado "Dia sem contar".
 
+## No celular
+Dá para instalar como aplicativo: no Android e no computador, botão **Instalar app**; no iPhone, pelo Safari em Compartilhar, **Adicionar à Tela de Início**. Sem internet, abre com os últimos dados guardados no aparelho.
+
 ## Histórico
 A API guarda só 14 dias de partidas. O servidor salva tudo o que baixa no cache, então o histórico cresce a cada **Atualizar**. Se ninguém atualizar por mais de 14 dias, as partidas desse intervalo se perdem.
 
 ## Rodar
-Precisa de Node 20 ou mais novo, sem dependências.
+Servidor em Rust (`src/`), página em JavaScript puro (`public/`). Com Docker:
 
 ```
-set PUBG_API_KEY=sua-chave
-npm start
+docker build -t pubg-xupa .
+docker run -p 8089:8089 -e PORT=8089 -e PUBG_API_KEY=sua-chave -v pubg-cache:/data -e CACHE_DIR=/data pubg-xupa
 ```
+
+Sem Docker: `cargo run --release` na pasta do projeto. Testes: `cargo test`.
 
 Variáveis:
 - `PUBG_API_KEY` (obrigatória): chave gratuita do developer.pubg.com. Nunca vai para o navegador.

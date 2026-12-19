@@ -7,7 +7,7 @@ const ABAS = ['geral', 'partidas', 'armas', 'mapa', 'dia', 'mvp', 'regras', 'gui
 const PERIODOS = [[7, '7 dias'], [30, '30 dias'], [180, '6 meses'], [0, 'Tudo']];
 const CRITERIOS = [['k', 'Kills'], ['d', 'Derrubadas'], ['dano', 'Dano'], ['p', 'Mais pegas'], ['e', 'Mais equipadas']];
 
-let dados = null, aba = 'mvp', partidaAtual = null, filtroDia = 'todos', periodo = 0;
+let dados = null, carregadoEm = 0, aba = 'mvp', partidaAtual = null, filtroDia = 'todos', periodo = 0;
 let selJog = null, selModo = 'todos', selMapa = 'todos', criterio = 'k', feedTodo = false;
 
 const $ = s => document.querySelector(s);
@@ -142,12 +142,18 @@ function barraPeriodo() {
 function msg(texto, erro) { $('#mensagens').innerHTML = texto ? `<div class="aviso ${erro ? 'erro' : ''}">${texto}</div>` : ''; }
 
 async function carregar() {
-  dados = await (await fetch('/api/dados')).json();
+  let r;
+  try { r = await fetch('/api/dados'); } catch (_) { return msg('Sem internet, e este aparelho ainda não tem dados guardados. Abra de novo quando a conexão voltar.', true); }
+  if (!r.ok) return msg('O servidor não respondeu. Tente de novo em instantes.', true);
+  const guardado = r.headers.get('x-guardado');
+  dados = await r.json();
+  carregadoEm = Date.now();
   if (!selJog) selJog = dados.jogadores[0];
   const u = dados.ultimaAtualizacao ? 'Última atualização: ' + new Date(dados.ultimaAtualizacao).toLocaleString('pt-BR') : 'Ainda não atualizado';
   const dias = dados.partidas.length ? Math.ceil((Date.now() - Date.parse(dados.partidas[dados.partidas.length - 1].data)) / 864e5) : 0;
   $('#info').innerHTML = u + '<br>' + plural(dados.partidas.length, 'partida guardada', 'partidas guardadas') + (dias ? ' · ' + dias + ' dias de histórico' : '');
-  if (!dados.temChave) msg('Falta a chave da API. Crie em <b>developer.pubg.com</b>, rode <code>setx PUBG_API_KEY "sua-chave"</code> e reinicie o <code>iniciar.bat</code>.', true);
+  if (guardado) msg('Sem internet: mostrando os últimos dados guardados neste aparelho.');
+  else if (!dados.temChave) msg('Falta a chave da API. Crie em <b>developer.pubg.com</b>, rode <code>setx PUBG_API_KEY "sua-chave"</code> e reinicie o <code>iniciar.bat</code>.', true);
   else if (dados.avisos.length) msg(dados.avisos.map(esc).join('<br>'));
   else msg('');
   render();
@@ -155,8 +161,8 @@ async function carregar() {
 
 // ---------- Atualizar: roda no servidor em segundo plano; a página acompanha o progresso ----------
 async function atualizar() {
-  const r = await fetch('/api/atualizar', { method: 'POST' });
-  const j = await r.json();
+  let r, j;
+  try { r = await fetch('/api/atualizar', { method: 'POST' }); j = await r.json(); } catch (_) { return msg('Sem internet: não dá para atualizar agora.', true); }
   if (!r.ok) return msg(j.erro === 'SEM_CHAVE' ? 'Falta a chave da API (PUBG_API_KEY).' : esc(j.erro), true);
   acompanhar();
 }
@@ -164,7 +170,7 @@ async function acompanhar() {
   const bt = $('#btAtualizar'); bt.disabled = true; bt.textContent = 'Atualizando...';
   for (;;) {
     let p;
-    try { p = await (await fetch('/api/progresso')).json(); } catch (e) { msg('Servidor local fora do ar.', true); break; }
+    try { p = await (await fetch('/api/progresso')).json(); } catch (e) { msg('Perdi a conexão com o servidor. A atualização continua lá; abra de novo em instantes.', true); bt.disabled = false; bt.textContent = 'Atualizar'; break; }
     if (!p.rodando) {
       bt.disabled = false; bt.textContent = 'Atualizar';
       await carregar();
@@ -178,8 +184,11 @@ async function acompanhar() {
 }
 
 function render() {
+  if (!dados) return;
   document.querySelectorAll('nav a').forEach(a => a.classList.toggle('ativo', a.dataset.aba === aba));
-  if (aba !== 'partida' && location.hash.slice(1) !== aba) history.replaceState(null, '', '#' + aba);
+  $('#btMais').classList.toggle('ativo', !!$('#mais a.ativo'));
+  // cada aba entra no histórico: o botão voltar do celular volta de aba em vez de fechar o app
+  if (location.hash.slice(1) !== aba) { history.pushState(null, '', '#' + aba); scrollTo(0, 0); }
   const c = $('#conteudo');
   const vistas = { geral: vGeral, partidas: vPartidas, partida: vPartida, armas: vArmas, mapa: vMapa,
     dia: () => barraPeriodo() + vDia(), mvp: vMvp, regras: vRegras, guia: vGuia };
@@ -188,7 +197,7 @@ function render() {
   c.querySelectorAll('tr[data-partida]').forEach(tr => tr.onclick = () => abrirPartida(tr.dataset.partida));
   const dica = $('#dica');
   c.querySelectorAll('[data-tip]').forEach(r => {
-    r.onmousemove = ev => { dica.innerHTML = r.dataset.tip; dica.style.display = 'block'; dica.style.left = (ev.clientX + 14 + dica.offsetWidth > innerWidth ? ev.clientX - 14 - dica.offsetWidth : ev.clientX + 14) + 'px'; dica.style.top = (ev.clientY + 14) + 'px'; };
+    r.onmousemove = ev => { dica.innerHTML = r.dataset.tip; dica.style.display = 'block'; dica.style.left = Math.max(8, ev.clientX + 14 + dica.offsetWidth > innerWidth ? ev.clientX - 14 - dica.offsetWidth : ev.clientX + 14) + 'px'; dica.style.top = (ev.clientY + 14 + dica.offsetHeight > innerHeight ? Math.max(8, ev.clientY - 14 - dica.offsetHeight) : ev.clientY + 14) + 'px'; };
     r.onmouseleave = () => { dica.style.display = 'none'; };
   });
   const liga = (attr, fn) => c.querySelectorAll(`[data-${attr}]`).forEach(b => b.onclick = () => { fn(b.dataset[attr]); dica.style.display = 'none'; render(); });
@@ -330,8 +339,8 @@ function vPartidas() {
 async function abrirPartida(id) {
   if (!/^[a-f0-9-]{36}$/i.test(id)) { msg('ID de partida inválido.', true); return; }
   aba = 'partida'; partidaAtual = { carregando: true, id }; render();
-  const r = await fetch('/api/partida/' + id);
-  const j = await r.json();
+  let r, j;
+  try { r = await fetch('/api/partida/' + id); j = await r.json(); } catch (_) { r = { ok: false }; j = { erro: 'Sem internet, e esta partida não está guardada neste aparelho.' }; }
   partidaAtual = r.ok ? j : { erro: j.erro === 'SEM_CHAVE' ? 'Falta a chave da API.' : j.erro + (r.status === 502 ? ' A API só guarda partidas dos últimos 14 dias.' : ''), id };
   render();
 }
@@ -936,10 +945,41 @@ function vDia() {
 }
 
 
-document.querySelectorAll('nav a').forEach(a => a.onclick = () => { aba = a.dataset.aba; render(); });
+document.querySelectorAll('nav a').forEach(a => a.onclick = () => { aba = a.dataset.aba; $('#mais').hidden = true; render(); });
 $('#btAtualizar').onclick = atualizar;
 if (ABAS.includes(location.hash.slice(1))) aba = location.hash.slice(1);
-carregar().then(async () => { const p = await (await fetch('/api/progresso')).json(); if (p.rodando) acompanhar(); });
+history.replaceState(null, '', '#' + aba);
+addEventListener('popstate', () => {
+  const h = location.hash.slice(1);
+  aba = ABAS.includes(h) || (h === 'partida' && partidaAtual) ? h : 'mvp';
+  render();
+});
+carregar().then(async () => { const p = await (await fetch('/api/progresso')).json(); if (p.rodando) acompanhar(); }).catch(() => {});
+
+// ---------- aplicativo no celular ----------
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
+// app que ficou aberto por trás: ao voltar, busca os dados de novo se já passaram 5 minutos (sem atrapalhar quem edita ou vê o replay)
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && Date.now() - carregadoEm > 5 * 60000 && !['regras', 'partida'].includes(aba) && !$('#btAtualizar').disabled) carregar();
+});
+$('#btMais').onclick = () => { $('#mais').hidden = !$('#mais').hidden; };
+// tocar fora fecha o menu Mais e a explicação
+document.addEventListener('pointerdown', ev => {
+  if (!ev.target.closest('#mais, #btMais')) $('#mais').hidden = true;
+  if (!ev.target.closest('[data-tip]')) $('#dica').style.display = 'none';
+});
+addEventListener('scroll', () => { $('#dica').style.display = 'none'; }, { passive: true });
+// instalar: no Android e no computador o navegador avisa que pode; no iPhone só existe o caminho manual
+let convite = null;
+const btInstalar = $('#btInstalar'), noApp = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+const iPhone = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+addEventListener('beforeinstallprompt', ev => { ev.preventDefault(); convite = ev; btInstalar.hidden = false; });
+addEventListener('appinstalled', () => { btInstalar.hidden = true; });
+if (iPhone && !noApp) btInstalar.hidden = false;
+btInstalar.onclick = async () => {
+  if (!convite) return msg('Para instalar no iPhone ou iPad: abra no Safari, toque em <b>Compartilhar</b> e depois em <b>Adicionar à Tela de Início</b>.');
+  convite.prompt(); await convite.userChoice; convite = null; btInstalar.hidden = true;
+};
 
 // ---------- Mapas: imagem oficial + coordenadas da telemetria (metros, origem no canto de cima à esquerda) ----------
 const TAM_MAPA = { Baltic_Main: 8160, Erangel_Main: 8160, Desert_Main: 8160, DihorOtok_Main: 8160, Tiger_Main: 8160, Kiki_Main: 8160,

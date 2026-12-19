@@ -2,10 +2,18 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="PUBG XUPA">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icone-192.png">
+<link rel="apple-touch-icon" href="/icone-180.png">
 <title>PUBG Status do trio</title>
 <style>
   :root {
+    color-scheme: dark;
     /* paleta do missao.org.br: fundo preto, cartão quase preto, borda dourada, destaque amarelo-ouro */
     --bg: oklch(0% 0 0); --painel: oklch(14.5% 0 0); --linha: oklch(24% 0 0); --borda: oklch(72% .15 85);
     --texto: oklch(100% 0 0); --fraco: oklch(65% 0 0); --rotulo: oklch(90.6% 0 0);
@@ -207,6 +215,29 @@
     .arma-mini { width: 48px; }
     #dica { white-space: normal; max-width: 260px; }
   }
+  /* aplicativo no celular: barra embaixo, ao alcance do dedão */
+  nav.baixo, nav.mais { display: none; }
+  [hidden] { display: none !important; }
+  @media (max-width: 700px) {
+    body { padding-bottom: calc(64px + env(safe-area-inset-bottom)); -webkit-tap-highlight-color: transparent; }
+    header { padding-top: calc(10px + env(safe-area-inset-top)); }
+    nav.topo { display: none; }
+    nav.baixo { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0; position: fixed; left: 0; right: 0; bottom: 0; z-index: 15; padding: 0 0 env(safe-area-inset-bottom); background: var(--fundo2); border: 0; border-top: 1px solid var(--linha); overflow: visible; }
+    nav.baixo > * { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 60px; padding: 4px 2px; border: 0; border-radius: 0; background: none; color: var(--fraco); font: inherit; font-size: 11px; }
+    nav.baixo > .ativo { color: var(--acento); }
+    nav.baixo svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    nav.mais { display: block; position: fixed; right: 8px; bottom: calc(68px + env(safe-area-inset-bottom)); z-index: 16; min-width: 190px; padding: 4px; background: var(--painel); border: 1px solid var(--borda); border-radius: 12px; box-shadow: 0 8px 30px #000; }
+    nav.mais a { display: block; padding: 14px 16px; font-size: 15px; border: 0; border-radius: 8px; }
+    nav.mais a.ativo { background: var(--campo); }
+    .filtro { min-height: 38px; }
+    .filtros { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; max-width: 100%; overscroll-behavior-x: contain; } .filtros::-webkit-scrollbar { display: none; } .filtros > * { flex: none; }
+    .linha-filtros { gap: 4px 8px; }
+    input, select { font-size: 16px !important; } /* menos que isso o iPhone dá zoom sozinho */
+    /* tabela larga: o nome fica parado enquanto o resto corre para o lado */
+    .rolagem { overscroll-behavior-x: contain; }
+    .rolagem :is(th, td):first-child { position: sticky; left: 0; z-index: 1; background: var(--painel); }
+    .rolagem tr.grupo td:first-child { background: var(--linha2); }
+  }
   /* aba Guia */
   .guia h3 { margin: 24px 0 10px; font-size: 13px; color: var(--fraco); text-transform: uppercase; letter-spacing: .5px; }
   .guia h3:first-child { margin-top: 0; }
@@ -229,14 +260,28 @@
 <header>
   <h1>PUBG Status do trio</h1>
   <button id="btAtualizar">Atualizar</button>
+  <button id="btInstalar" class="filtro" hidden>Instalar app</button>
   <div class="info" id="info"></div>
 </header>
-<nav>
+<nav class="topo">
   <a data-aba="mvp">MVP</a>
   <a data-aba="dia">Kills por dia</a>
   <a data-aba="geral">Visão geral</a>
   <a data-aba="partidas">Partidas</a>
   <a data-aba="armas">Armas</a>
+  <a data-aba="mapa">Mapa</a>
+  <a data-aba="regras">Regras</a>
+  <a data-aba="guia">Guia</a>
+</nav>
+<nav class="baixo">
+  <a data-aba="mvp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12v5a6 6 0 0 1-12 0zM6 6H3v1a3 3 0 0 0 3 3M18 6h3v1a3 3 0 0 1-3 3M12 15v4M8 20h8"/></svg>MVP</a>
+  <a data-aba="dia"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-8M12 20V4M19 20v-5M3 20h18"/></svg>Kills</a>
+  <a data-aba="partidas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Partidas</a>
+  <a data-aba="armas"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/></svg>Armas</a>
+  <button id="btMais" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="4"/></svg>Mais</button>
+</nav>
+<nav class="mais" id="mais" hidden>
+  <a data-aba="geral">Visão geral</a>
   <a data-aba="mapa">Mapa</a>
   <a data-aba="regras">Regras</a>
   <a data-aba="guia">Guia</a>
