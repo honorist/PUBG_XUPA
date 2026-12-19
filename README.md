@@ -4,7 +4,7 @@ Painel do trio **MacGyveR89, Kartagos e uilidam** no PUBG, com dados da [API ofi
 
 ## O que tem
 - **Visão geral:** conta inteira (vitórias, K/D, dano médio, headshot), médias por partida, forma recente, arma favorita e bots.
-- **Partidas:** todas as partidas guardadas, com kills, derrubadas, assistências, headshots, maior kill, dano, dano por minuto e quem matou. Filtros de jogador, período, modo e mapa.
+- **Partidas:** todas as partidas guardadas, com kills, derrubadas, assistências, headshots, maior distância de kill, dano, dano por minuto e quem matou. Filtros de jogador, período, modo e mapa.
 - **Partida:** time, feed de kills e **replay no mapa** (rota, pouso, zona, kills e mortes), com play e velocidade.
 - **Armas:** ranking por kills, derrubadas, dano, vezes pega e vezes equipada, no período (telemetria) e na conta (maestria de armas).
 - **Mapa:** onde o trio cai e mapa de calor de kills e mortes.
@@ -13,6 +13,7 @@ Painel do trio **MacGyveR89, Kartagos e uilidam** no PUBG, com dados da [API ofi
 - **Guia:** salas secretas de cada mapa, mapa datamined, setup de áudio do SteelSeries Sonar, opções de abertura da Steam e vídeos.
 
 ## Regras
+- O filtro "Quem jogou" (tudo, trio ou cada dupla) vale em todas as abas com partidas e continua escolhido ao trocar de aba.
 - Kill de bot não soma: aparece entre parênteses, `7 (+2)`. Conta inteira, temporada e maestria vêm somadas da API e incluem bots.
 - O dia só conta vitória com 5 partidas ou mais do grupo no filtro escolhido; com menos, fica marcado "Dia sem contar".
 
