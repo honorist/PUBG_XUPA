@@ -21,8 +21,8 @@ const fmt = (n, d = 0) => Number(n || 0).toLocaleString('pt-BR', { minimumFracti
 const pct = (a, b) => b ? a / b * 100 : 0;
 const cor = nome => CORES[dados.jogadores.indexOf(nome)] || 'var(--fraco)';
 const ponto = n => `<span class="ponto" style="background:${cor(n)}"></span>`;
-// kill de bot não soma: aparece ao lado, "7 (+2)"
-const maisBot = (b, d = 0) => Number((b || 0).toFixed(d)) ? ` <span class="bk">(+${fmt(b, d)})</span>` : '';
+// kill de bot não soma: aparece ao lado, "7 (+2 bots)"
+const maisBot = (b, d = 0) => Number((b || 0).toFixed(d)) ? ` <span class="bk">(+${fmt(b, d)} ${b === 1 ? 'bot' : 'bots'})</span>` : '';
 const comBot = (k, b) => fmt(k) + maisBot(b);
 const somaDe = (lista, k) => lista.reduce((s, x) => s + (x[k] || 0), 0);
 const MIN_PARTIDAS_DIA = 5;             // menos que isso, o dia não conta vitória
@@ -543,20 +543,23 @@ function vMvp() {
   const maior = l => { const m = Math.max(...l); return m > 0 && l.filter(v => v === m).length === 1 ? m : null; };
   // soma do dia por item
   const soma = (n, k) => jogos.reduce((s, g) => { const i = g.itens[n][k]; return { q: i.q == null ? s.q : (s.q || 0) + i.q, pts: s.pts + i.pts }; }, { q: null, pts: 0 });
+  const bots = n => jogos.some(g => g.p.jogadores.find(x => x.nome === n).killsBot != null) ? jogos.reduce((s, g) => s + (g.p.jogadores.find(x => x.nome === n).killsBot || 0), 0) : null;
+  const celBot = b => '<td class="num' + (b ? ' bots' : ' sub') + '">' + (b == null ? '-' : b) + '</td>';
   const notas = Object.fromEntries(d.lista.map(x => [x.nome, x.nota])), tot = n => notas[n];
   const vitorias = n => jogos.filter(g => maior(J.map(m => totalDe(g.itens[m]))) === totalDe(g.itens[n])).length;
-  const cab = '<div class="mvps">' + d.lista.map(x => '<div class="pl" style="border-top-color:' + cor(x.nome) + '"><div class="pl-nome">' + ponto(x.nome) + ' ' + esc(x.nome) + (d.mvp === x.nome ? ' <span class="tag mvp">MVP do dia</span>' : '') + '</div><div class="pl-big"><b>' + pts(x.nota) + '</b><small>pontos</small></div><div class="sub">melhor nota em ' + vitorias(x.nome) + ' de ' + plural(d.partidas, 'partida', 'partidas') + '</div></div>').join('') + '</div>';
+  const cab = '<div class="mvps">' + d.lista.map(x => '<div class="pl" style="border-top-color:' + cor(x.nome) + '"><div class="pl-nome">' + ponto(x.nome) + ' ' + esc(x.nome) + (d.mvp === x.nome ? ' <span class="tag mvp">MVP do dia</span>' : '') + '</div><div class="pl-big"><b>' + pts(x.nota) + '</b><small>pontos</small></div><div class="sub">' + comBot(soma(x.nome, 'kill').q, bots(x.nome)) + ' kills · melhor nota em ' + vitorias(x.nome) + ' de ' + plural(d.partidas, 'partida', 'partidas') + '</div></div>').join('') + '</div>';
   const aviso = !d.conta ? '<div class="aviso">Dia sem contar: só ' + plural(d.partidas, 'partida', 'partidas') + ' do trio, e o mínimo é ' + MIN_PARTIDAS_DIA + '.</div>' : !d.mvp ? '<div class="aviso">Empate na maior nota: dia sem MVP.</div>' : '';
   const antigo = d.semBonus ? '<div class="sub" style="margin-top:8px">Partidas antigas, que já saíram da PUBG: sem os bônus de 1 fora e sozinho ("-"), e com bots no dano, nas derrubadas e nas assistências.</div>' : '';
   const cel = (i, top) => '<td class="num' + (top ? ' top' : '') + '">' + (i.q == null ? '-' : pts(i.pts) + '<span class="parte">' + fmt(i.q) + '</span>') + '</td>';
   const resumo = '<div class="card" style="margin-bottom:16px"><h2>De onde vieram os pontos <span class="sub">' + dm(mvpDia) + ' · pontos em cima, quantidade embaixo</span></h2><div class="rolagem"><table class="tso tmvp"><tr><th>Item</th><th class="num">Vale</th>' + J.map(n => '<th class="num">' + ponto(n) + ' ' + esc(n) + '</th>').join('') + '</tr>'
     + ITENS_REGRA.map(([k, nome]) => { const l = J.map(n => soma(n, k)), m = maior(l.map(i => i.pts)); return '<tr><td>' + nome + '</td><td class="num sub">' + pts(dados.regras.pontos[k]) + '</td>' + l.map(i => cel(i, i.pts === m)).join('') + '</tr>'; }).join('')
+    + '<tr class="linha-bots"><td>Kills em bot <span class="sub">não valem ponto</span></td><td class="num sub">0</td>' + J.map(n => celBot(bots(n))).join('') + '</tr>'
     + '<tr class="grupo"><td>Total</td><td></td>' + J.map(n => '<td class="num so' + (d.lista[0].nome === n && d.lista[0].nota > d.lista[1].nota ? ' top' : '') + '">' + pts(tot(n)) + '</td>').join('') + '</tr></table></div>' + antigo + '</div>';
   const partidas = jogos.map(({ p, itens }) => {
     const m = maior(J.map(n => totalDe(itens[n])));
     return '<div class="pt"><div class="pt-cab"><b>' + horaBR(p.data) + '</b><b>' + esc(mapa(p.mapa)) + '</b>' + (p.colocacao === 1 ? '<span class="tag win">Vitória #1</span>' : '<b>#' + p.colocacao + '</b>') + '<span class="sub">de ' + p.totalTimes + ' times</span>'
-      + '<button class="filtro" data-ver="' + p.id + '">Ver partida</button></div><div class="rolagem"><table class="tso tmvp"><tr><th>Jogador</th>' + ITENS_REGRA.map(([, , , curto]) => '<th class="num">' + curto + '</th>').join('') + '<th class="num">Pontos</th></tr>'
-      + J.map(n => { const t = totalDe(itens[n]); return '<tr><td class="nome">' + ponto(n) + ' ' + esc(n) + '</td>' + ITENS_REGRA.map(([k]) => cel(itens[n][k], false)).join('') + '<td class="num so' + (t === m ? ' top' : '') + '">' + pts(t) + '</td></tr>'; }).join('') + '</table></div></div>';
+      + '<button class="filtro" data-ver="' + p.id + '">Ver partida</button></div><div class="rolagem"><table class="tso tmvp"><tr><th>Jogador</th>' + ITENS_REGRA.map(([, , , curto]) => '<th class="num">' + curto + '</th>' + (curto === 'Kills' ? '<th class="num" data-tip="Kills em bot: não valem ponto">Bots</th>' : '')).join('') + '<th class="num">Pontos</th></tr>'
+      + J.map(n => { const t = totalDe(itens[n]); return '<tr><td class="nome">' + ponto(n) + ' ' + esc(n) + '</td>' + ITENS_REGRA.map(([k]) => cel(itens[n][k], false) + (k === 'kill' ? celBot(p.jogadores.find(x => x.nome === n).killsBot) : '')).join('') + '<td class="num so' + (t === m ? ' top' : '') + '">' + pts(t) + '</td></tr>'; }).join('') + '</table></div></div>';
   }).join('');
   return escolha + aviso + cab + resumo + '<div class="card"><h2>Partida por partida <span class="sub">' + plural(d.partidas, 'partida', 'partidas') + ' do trio, da mais nova para a mais antiga</span><button class="filtro" data-ir="regras" style="margin-left:auto">Ver pontuação</button></h2>' + partidas + '</div>';
 }
@@ -722,7 +725,7 @@ function vDia() {
   });
   svg += '<line x1="0" x2="' + W + '" y1="' + base + '" y2="' + base + '" stroke="oklch(24% 0 0)"/>';
   const legenda = quem.map(n => '<span><span class="ponto" style="background:' + cor(n) + '"></span> ' + esc(n) + '</span>').join('');
-  const grafico = '<div class="card" style="margin-bottom:16px"><h2>Kills por dia <span class="sub">dia mais novo à esquerda · (+N) = kills de bots, fora da soma · "–" = não jogou</span></h2>'
+  const grafico = '<div class="card" style="margin-bottom:16px"><h2>Kills por dia <span class="sub">dia mais novo à esquerda · (+N bots) = kills em bots, fora da soma · "–" = não jogou</span></h2>'
     + '<div class="legenda">' + legenda + '</div><div style="overflow-x:auto"><svg class="grafico" viewBox="0 0 ' + W + ' ' + H + '" width="100%" style="min-width:' + Math.min(W, 700) + 'px;max-height:360px" preserveAspectRatio="xMidYMid meet">' + svg + '</svg></div></div>';
 
   // MVP é sempre do trio: some quando o filtro é uma dupla
