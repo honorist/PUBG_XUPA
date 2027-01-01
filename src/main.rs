@@ -75,6 +75,7 @@ fn arquivo(base: &Path, nome: &str, guarda: &str) -> Response {
 async fn inicio(State(a): Estado) -> Response { arquivo(&a.publico, "index.html", "no-cache") }
 async fn estatico(State(a): Estado, Rota(nome): Rota<String>) -> Response { arquivo(&a.publico, &nome, "no-cache") }
 async fn guia(State(a): Estado, Rota(nome): Rota<String>) -> Response { arquivo(&a.publico.join("guia"), &nome, SEMANA) }
+async fn miniatura(State(a): Estado, Rota(nome): Rota<String>) -> Response { arquivo(&a.publico.join("mapas-mini"), &nome, SEMANA) }
 
 async fn baixar(a: &App, url: &str) -> Option<Bytes> {
     let r = a.http.get(url).send().await.ok().filter(|r| r.status().is_success())?;
@@ -180,6 +181,7 @@ async fn main() {
         .route("/", get(inicio))
         .route("/{arq}", get(estatico))
         .route("/guia/{arq}", get(guia))
+        .route("/mapas-mini/{arq}", get(miniatura))
         .route("/mapa/{arq}", get(mapa))
         .route("/arma/{arq}", get(arma))
         .route("/api/dados", get(api_dados))
