@@ -1,9 +1,9 @@
 // Deixa o app abrir sem internet. Com internet, a rede vem sempre primeiro: página e dados nunca ficam velhos.
-const PAGINA = 'xupa-pagina-1', DADOS = 'xupa-dados-1', IMAGENS = 'xupa-imagens-1';
+const PAGINA = 'xupa-pagina-2',DADOS = 'xupa-dados-1', IMAGENS = 'xupa-imagens-1';
 const ESPERA = 8000, MAX_PARTIDAS = 30;
 
 self.addEventListener('install', e => e.waitUntil(caches.open(PAGINA)
-  .then(c => c.addAll(['/', '/app.js', '/imagem.js', '/manifest.webmanifest', '/icone-192.png'])).then(() => self.skipWaiting())));
+  .then(c => c.addAll(['/', '/app.js', '/imagem.js', '/manifest.webmanifest', '/icone-192.png'].map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys()
   .then(ks => Promise.all(ks.filter(k => k.startsWith('xupa-') && ![PAGINA, DADOS, IMAGENS].includes(k)).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 
@@ -16,7 +16,7 @@ async function guardar(nome, chave, r) {
 }
 // rede primeiro; sem rede (ou rede travada por 8 s), a última cópia guardada, marcada com x-guardado
 async function redeAntes(e, nome, chave) {
-  const rede = fetch(e.request).then(r => { if (r.ok) e.waitUntil(guardar(nome, chave, r.clone()).catch(() => {})); return r; });
+  const rede = fetch(e.request.url, { cache: 'no-cache' }).then(r => { if (r.ok) e.waitUntil(guardar(nome, chave, r.clone()).catch(() => {})); return r; });
   const guardado = async () => {
     const r = await (await caches.open(nome)).match(chave);
     if (!r) return null;

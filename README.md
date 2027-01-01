@@ -14,7 +14,7 @@ Painel do trio **MacGyveR89, Kartagos e uilidam** no PUBG, com dados da [API ofi
 - **Guia:** salas secretas de cada mapa, mapa datamined, setup de áudio do SteelSeries Sonar, opções de abertura da Steam e vídeos.
 
 ## Regras
-- O filtro "Quem jogou" (tudo, trio ou cada dupla) vale em todas as abas com partidas e continua escolhido ao trocar de aba.
+- O filtro "Quem jogou" (os três ou cada dupla) vale em Kills por dia, Visão geral e Armas, e continua escolhido ao trocar de aba. Partidas custom, arcade e de treino não aparecem.
 - Bot nunca conta (kill, dano, derrubada, assistência, headshot, distância, acertos). As kills de bot aparecem entre parênteses, `7 (+2 bots)`. Partidas antigas, sem o resumo novo da telemetria, ainda têm bots em dano, derrubadas e assistências. Conta inteira, temporada e maestria vêm somadas da API e incluem bots.
 - O dia só conta vitória com 5 partidas ou mais do grupo no filtro escolhido; com menos, fica marcado "Dia sem contar".
 
